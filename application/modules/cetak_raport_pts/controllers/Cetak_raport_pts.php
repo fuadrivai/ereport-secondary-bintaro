@@ -2572,10 +2572,9 @@ class Cetak_raport_pts extends CI_Controller
 
         require './aset/html2pdf/autoload.php';
 
-        $pdf = new Spipu\Html2Pdf\Html2Pdf('P', 'A4', 'en', false, 'UTF-8', array('7mm', '7mm', '10mm', '10mm'));
-        $str = utf8_decode($html);
-
-        $pdf->WriteHTML($str);
+        $pdf = new Spipu\Html2Pdf\Html2Pdf('P', 'A4', 'en', true, 'UTF-8', array('7mm', '7mm', '10mm', '10mm'));
+        $pdf->encoding = 'UTF-8';
+        $pdf->WriteHTML($html);
         $pdf->Output($d['det_siswa']['nama'] . '-' . $d['wali_kelas']['nmkelas'] . '-' . $tasm . '.pdf');
     }
 

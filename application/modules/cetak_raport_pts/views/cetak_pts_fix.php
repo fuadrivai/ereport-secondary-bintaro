@@ -1,4 +1,5 @@
-<page backtop="7mm" backbottom="17mm" backleft="25mm" backimg="https://report.mhis.link/images/hanya_logo_op.png" backimgw="50%">
+<page backtop="7mm" backbottom="17mm" backleft="25mm" backimg="https://report.mhis.link/images/hanya_logo_op.png"
+    backimgw="50%">
     <page_footer backbottom="2mm">
         <table>
             <tr>
@@ -59,7 +60,8 @@
     <table>
         <tr>
             <td>
-                <img src="https://report.mhis.link/images/Logo-MH-Transparan-01.png" width="130" style="margin-left:20px">
+                <img src="https://report.mhis.link/images/Logo-MH-Transparan-01.png" width="130"
+                    style="margin-left:20px">
             </td>
             <td>
                 <h3 style="text-align: center;"><b>MUTIARA HARAPAN ISLAMIC SCHOOL SECONDARY<br>
@@ -90,72 +92,75 @@
     <br>
     <!-- start rapor -->
     <?php foreach ($details as $val) { ?>
-        <table>
-            <tr>
-                <td>
-                    <table style="font-weight: bold;">
-                        <tr>
-                            <td></td>
-                            <td style="width:400px;color:#0162b1;"><?= $val['mapel']??"<td>&nbsp;</td>" ?></td>
-                            <td style="width:250px;text-align: right">Teacher: <?= $val['nama_guru']??"<td>&nbsp;</td>" ?></td>
-                        </tr>
-                    </table>
-                    <table class="table" style="text-align: center;">
-                        <tr style="color:#0162b1;font-weight: bold;">
-                            <td colspan="2" style="width:100px;padding: 20px 10px;">Passing Grade</td>
-                            <td style="width:100px;padding: 20px 10px;">
-                                <?php if($tipe_rapor == 2){?>
-                                    Knowledge Grade
-                                <?php }else{ ?>
-                                    Student Score
-                                <?php } ?>
-                            </td>
-                            <?php if ($tipe_rapor == 2) { ?>
-                                <td style="width:100px;padding: 20px 10px;">Skill Grade</td>
+    <?php $nilaiCatatan = htmlspecialchars((string)($val['nilai_catatan'] ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); ?>
+    <table>
+        <tr>
+            <td>
+                <table style="font-weight: bold;">
+                    <tr>
+                        <td></td>
+                        <td style="width:400px;color:#0162b1;"><?= $val['mapel']??"<td>&nbsp;</td>" ?></td>
+                        <td style="width:250px;text-align: right">Teacher: <?= $val['nama_guru']??"<td>&nbsp;</td>" ?>
+                        </td>
+                    </tr>
+                </table>
+                <table class="table" style="text-align: center;">
+                    <tr style="color:#0162b1;font-weight: bold;">
+                        <td colspan="2" style="width:100px;padding: 20px 10px;">Passing Grade</td>
+                        <td style="width:100px;padding: 20px 10px;">
+                            <?php if($tipe_rapor == 2){?>
+                            Knowledge Grade
+                            <?php }else{ ?>
+                            Student Score
                             <?php } ?>
-                            
-                                <?php if($tahun == 2023) {?>
-                                    <?php if($tingkat != 7) {?>
-                                        <td style="width:100px;padding: 20px 10px;">Midterm Score</td>
-                                    <?php }?>
-                                <?php } else{?>
-                                    <td style="width:100px;padding: 20px 10px;">Midterm Score</td>
-                                <?php }?>
-                        </tr>
-                        <tr>
-                            <td colspan="2" style="padding: 20px 10px;"><?= $val['kkm'] ?></td>
-                            <td style="padding: 20px 10px;"><?= $val['nilai_pengetahuan'] ?></td>
-                            <?php if ($tipe_rapor == 2) { ?>
-                                <td style="padding: 20px 10px;"><?= $val['nilai_keterampilan'] ?></td>
-                            <?php } ?>
-                            
-                            <?php if($tahun == 2023){?>
-                                <?php if($tingkat != 7) {?>
-                                    <td style="padding: 20px 10px;"><?= $val['nilai_uts'] ?></td>
-                                <?php }?>
-                            <?php } else{?>
-                                <td style="padding: 20px 10px;"><?= $val['nilai_uts'] ?></td>
-                            <?php }?>
-                        </tr>
-                    </table>
-                    <table>
-                        <tr>
-                            <td></td>
-                            <td>Comment:</td>
-                        </tr>
-                        <tr>
-                            <td></td>
-                            <td style="width:650px;text-align: justify;text-justify: inter-word;">
-                                <?= $val['nilai_catatan'] ?>
-                            </td>
-                        </tr>
-                    </table>
-                </td>
-            </tr>
-        </table>
+                        </td>
+                        <?php if ($tipe_rapor == 2) { ?>
+                        <td style="width:100px;padding: 20px 10px;">Skill Grade</td>
+                        <?php } ?>
+
+                        <?php if($tahun == 2023) {?>
+                        <?php if($tingkat != 7) {?>
+                        <td style="width:100px;padding: 20px 10px;">Midterm Score</td>
+                        <?php }?>
+                        <?php } else{?>
+                        <td style="width:100px;padding: 20px 10px;">Midterm Score</td>
+                        <?php }?>
+                    </tr>
+                    <tr>
+                        <td colspan="2" style="padding: 20px 10px;"><?= $val['kkm'] ?></td>
+                        <td style="padding: 20px 10px;"><?= $val['nilai_pengetahuan'] ?></td>
+                        <?php if ($tipe_rapor == 2) { ?>
+                        <td style="padding: 20px 10px;"><?= $val['nilai_keterampilan'] ?></td>
+                        <?php } ?>
+
+                        <?php if($tahun == 2023){?>
+                        <?php if($tingkat != 7) {?>
+                        <td style="padding: 20px 10px;"><?= $val['nilai_uts'] ?></td>
+                        <?php }?>
+                        <?php } else{?>
+                        <td style="padding: 20px 10px;"><?= $val['nilai_uts'] ?></td>
+                        <?php }?>
+                    </tr>
+                </table>
+                <table>
+                    <tr>
+                        <td></td>
+                        <td>Comment:</td>
+                    </tr>
+                    <tr>
+                        <td></td>
+                        <td style="width:650px;text-align: justify;text-justify: inter-word;">
+                            <?= $nilaiCatatan ?>
+                        </td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+    </table>
     <?php } ?>
     <!-- end rapor -->
-    <page backtop="7mm" backbottom="17mm" backleft="25mm" backimg="https://report.mhis.link/images/hanya_logo_op.png" backimgw="50%">
+    <page backtop="7mm" backbottom="17mm" backleft="25mm" backimg="https://report.mhis.link/images/hanya_logo_op.png"
+        backimgw="50%">
         <page_footer backbottom="2mm">
             <table>
                 <tr>
@@ -190,12 +195,12 @@
             ?>
 
             <?php foreach ($chars as $char) { ?>
-                <tr>
-                    <td><?= $char['nama_kd'] ?></td>
-                    <td style="text-align: center;"><?= $char['nilai'] == 3 ? "V" : "" ?></td>
-                    <td style="text-align: center;"><?= $char['nilai'] == 2 ? "V" : "" ?></td>
-                    <td style="text-align: center;"><?= $char['nilai'] == 1 ? "V" : "" ?></td>
-                </tr>
+            <tr>
+                <td><?= $char['nama_kd'] ?></td>
+                <td style="text-align: center;"><?= $char['nilai'] == 3 ? "V" : "" ?></td>
+                <td style="text-align: center;"><?= $char['nilai'] == 2 ? "V" : "" ?></td>
+                <td style="text-align: center;"><?= $char['nilai'] == 1 ? "V" : "" ?></td>
+            </tr>
             <?php } ?>
         </table>
         <br><br>
@@ -219,12 +224,12 @@
             ?>
 
             <?php foreach ($chars as $char) { ?>
-                <tr>
-                    <td><?= $char['nama_kd'] ?></td>
-                    <td style="text-align: center;"><?= $char['nilai'] == 3 ? "V" : "" ?></td>
-                    <td style="text-align: center;"><?= $char['nilai'] == 2 ? "V" : "" ?></td>
-                    <td style="text-align: center;"><?= $char['nilai'] == 1 ? "V" : "" ?></td>
-                </tr>
+            <tr>
+                <td><?= $char['nama_kd'] ?></td>
+                <td style="text-align: center;"><?= $char['nilai'] == 3 ? "V" : "" ?></td>
+                <td style="text-align: center;"><?= $char['nilai'] == 2 ? "V" : "" ?></td>
+                <td style="text-align: center;"><?= $char['nilai'] == 1 ? "V" : "" ?></td>
+            </tr>
             <?php } ?>
         </table>
         <br><br>
@@ -248,12 +253,12 @@
             ?>
 
             <?php foreach ($chars as $char) { ?>
-                <tr>
-                    <td><?= $char['nama_kd'] ?></td>
-                    <td style="text-align: center;"><?= $char['nilai'] == 3 ? "V" : "" ?></td>
-                    <td style="text-align: center;"><?= $char['nilai'] == 2 ? "V" : "" ?></td>
-                    <td style="text-align: center;"><?= $char['nilai'] == 1 ? "V" : "" ?></td>
-                </tr>
+            <tr>
+                <td><?= $char['nama_kd'] ?></td>
+                <td style="text-align: center;"><?= $char['nilai'] == 3 ? "V" : "" ?></td>
+                <td style="text-align: center;"><?= $char['nilai'] == 2 ? "V" : "" ?></td>
+                <td style="text-align: center;"><?= $char['nilai'] == 1 ? "V" : "" ?></td>
+            </tr>
             <?php } ?>
         </table>
         <br><br>
@@ -273,7 +278,8 @@
         <div class="blue-line" style="width:660px;border-top: 1px #0162b1;"></div>
         <table>
             <tr>
-                <td style="width:640px;padding: 10px 5px;text-align: justify;"><?= isset($catatan_ht) ? $catatan_ht : "-"; ?></td>
+                <td style="width:640px;padding: 10px 5px;text-align: justify;">
+                    <?= isset($catatan_ht) ? $catatan_ht : "-"; ?></td>
             </tr>
         </table>
         <div class="blue-line" style="width:660px;border-top: 1px #0162b1;"></div>
