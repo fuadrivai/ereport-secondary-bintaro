@@ -117,7 +117,7 @@ function nilai_pre($kkm, $nilai, $lang)
 function generate_menu($level, $is_wali = false)
 {
 		$menu = '<style>
-		@keyframes fly {
+@keyframesfly {
 			0% { transform: translateY(0) rotate(-5deg); }
 			50% { transform: translateY(-3px) rotate(-5deg); }
 			100% { transform: translateY(0) rotate(-5deg); }
@@ -418,7 +418,7 @@ function wali_kelas($id_kelas, $tahun)
 function get_guru_mapel($id_mapel, $id_kelas, $tasm)
 {
 	$CI2 = &get_instance();
-	$guru_mapel = $CI2->db->query("SELECT a.id id,kkm,a.nama nama, c.nama namaguru FROM m_mapel a
+	$guru_mapel = $CI2->db->query("SELECT a.id id,b.subject_kkm as subject_kkm,kkm,a.nama nama, c.nama namaguru FROM m_mapel a
                                         INNER JOIN t_guru_mapel b ON a.id = b.id_mapel
                                         INNER JOIN m_guru c ON b.id_guru = c.id
 										WHERE  a.id= $id_mapel AND b.id_kelas= $id_kelas AND b.tasm= $tasm")->row();

@@ -2676,6 +2676,8 @@ class Cetak_raport_pts extends CI_Controller
             $lang_mapel = $a2['lang'];
         }
         foreach ($array1 as $k) {
+            $guru_mapel = get_guru_mapel($k['id_mapel'], $id_kelas, $tasm);
+            $kkmx = $guru_mapel->subject_kkm;
 
             $jumlah_h = !empty($k['h']) ? sizeof($k['h']) : 0;
             $jumlah_n_h = 0;
@@ -2716,7 +2718,6 @@ class Cetak_raport_pts extends CI_Controller
             $__tengah = empty($k['t']) ? 0 : $k['t'];
 
             $_np = round((((2 * ($jumlah_n_h / $jumlah_h)) + $__tengah) / 3), 0);
-            $guru_mapel = get_guru_mapel($k['id_mapel'], $id_kelas, $tasm);
             $pengetahuan = [
                 'id_mapel' => $k['id_mapel'],
                 'nama_guru' => $guru_mapel->namaguru,
@@ -2805,6 +2806,9 @@ class Cetak_raport_pts extends CI_Controller
         $array2 = $this->mapping_nilai_keterampilan($table, $id_siswa, $tasm);
         $nilai_keterampilan = array();
         foreach ($array2 as $k) {
+            $guru_mapel = get_guru_mapel($k['id_mapel'], $id_kelas, $tasm);
+            $kkmx = $guru_mapel->subject_kkm;
+
             $jumlah_array_nilai = !empty($k['h']) ? sizeof($k['h']) : 0;
             $jumlah_nilai = 0;
 
@@ -2840,7 +2844,6 @@ class Cetak_raport_pts extends CI_Controller
             }
             $__tengah = empty($k['t']) ? 0 : $k['t'];
             $_nilai_keterampilan = round((((2 * ($jumlah_nilai / $jumlah_array_nilai)) + $__tengah) / 3), 0);
-            $guru_mapel = get_guru_mapel($k['id_mapel'], $id_kelas, $tasm);
             $keterampilan = [
                 'id_mapel' => $k['id_mapel'],
                 'nama_guru' => $guru_mapel->namaguru,
@@ -2909,11 +2912,11 @@ class Cetak_raport_pts extends CI_Controller
             "tgl_rapor" => $ta_active->tgl_raport,
             "jenis_rapor" => 1, // 1.mid, 2.final
             "tipe_rapor" => $r,
-            "catatan_ht" => $catatan_ht->catatan_mid,
-            "capaian_kl1" => $kl1->capaian_mid,
-            "catatan_kl1" => $kl1->catatan_mid,
-            "capaian_kl2" => $kl2->capaian_mid,
-            "catatan_kl2" => $kl2->catatan_mid,
+            "catatan_ht" => $catatan_ht->catatan_mid??"",
+            "capaian_kl1" => $kl1->capaian_mid??"",
+            "catatan_kl1" => $kl1->catatan_mid??"",
+            "capaian_kl2" => $kl2->capaian_mid??"",
+            "catatan_kl2" => $kl2->catatan_mid??"",
         ];
 
         $pengetahuan = $this->hitung_nilai_pengetahuan('t_nilai', $id_siswa, $tasm, $siswa->id_kelas);
@@ -3007,7 +3010,7 @@ class Cetak_raport_pts extends CI_Controller
             $pdf->writeHTML($html);
             
             if (file_exists($pdfPath)) {
-                @unlink($pdfPath);
+@unlink($pdfPath);
             }
             // Simpan PDF baru
             $pdf->output($pdfPath, 'F');
@@ -3045,7 +3048,7 @@ class Cetak_raport_pts extends CI_Controller
                 $pdf->setTestTdInOnePage(false);
                 $pdf->writeHTML($html);
                 if (file_exists($pdfPath)) {
-                    @unlink($pdfPath);
+@unlink($pdfPath);
                 }
                 $pdf->output($pdfPath, 'F');
             }
