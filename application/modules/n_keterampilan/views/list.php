@@ -38,9 +38,18 @@
     <div class="col-md-12">
         <div class="card">
             <div class="header">
-                <h5 class="title">Skill Score &raquo; <?php echo $detil_mp['nmmapel']." - ".$detil_mp['nmkelas']; ?></h5>
+                <?php 
+                $kategori_mp = $kategori_sop ?? get_kategori_penilaian_mapel($detil_mp['id_mapel']);
+                $skill_title = ($kategori_mp === 'with_performance') ? "Performance Task (Practical Test)" : "Skill Score";
+                ?>
+                <h5 class="title"><?= $skill_title; ?> &raquo; <?= $detil_mp['nmmapel']." - ".$detil_mp['nmkelas']; ?></h5>
             </div>
             <div class="content">
+                <?php if ($kategori_mp !== 'with_performance') { ?>
+                    <div class="alert alert-info" style="color: #000">
+                        <b>Informasi SOP Assessment Policy:</b> Mata pelajaran ini termasuk dalam kategori <i><?= ($kategori_mp === 'without_written') ? 'Without Written Exam' : 'Without Performance-Based Assessment'; ?></i>. Seluruh penilaian dikelola pada menu Unit Tests / Summative.
+                    </div>
+                <?php } ?>
                 <p>
                     <a href="#" onclick="return edit(0);" class="btn btn-info"><i class="fa fa-plus-circle"></i> Add Topic</a>
                 </p>
@@ -61,9 +70,12 @@
                         echo '<div class="alert alert-info">Belum ada KD diinputkan</div>';
                     }
                     ?>
-                    <li class="list-group-item" onclick="return view_kd(<?= $detil_mp['id_mapel'].", ".$detil_mp['id_kelas']; ?>,'t');"><a href="#"><i class="fa fa-chevron-right"></i>  Midterm Score</a></li>
-                    <li class="list-group-item" onclick="return view_kd(<?= $detil_mp['id_mapel'].", ".$detil_mp['id_kelas']; ?>,'a');"><a href="#"><i class="fa fa-chevron-right"></i>  Final Score</a></li>
-                    <li class="list-group-item" onclick="return view_kd(<?= $detil_mp['id_mapel'].", ".$detil_mp['id_kelas']; ?>,'p');"><a href="#"><i class="fa fa-chevron-right"></i>  Practical Test Score</a></li>
+                    <?php 
+                    $kategori_mp = get_kategori_penilaian_mapel($detil_mp['id_mapel']);
+                    if ($kategori_mp === 'with_performance') { 
+                    ?>
+                        <li class="list-group-item" onclick="return view_kd(<?= $detil_mp['id_mapel'].", ".$detil_mp['id_kelas']; ?>,'p');"><a href="#"><i class="fa fa-chevron-right"></i>  Practical Test Score</a></li>
+                    <?php } ?>
                     <li class="list-group-item" onclick="return view_kd(<?= $detil_mp['id_mapel'].", ".$detil_mp['id_kelas']; ?>,'c');"><a href="#"><i class="fa fa-chevron-right"></i>  CATATAN DIKNAS</a></li>
                 </ul>
             </div>

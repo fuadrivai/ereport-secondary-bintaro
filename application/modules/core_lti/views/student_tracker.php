@@ -715,9 +715,10 @@
 
                     <div class="target-item <?php echo $pClass; ?>" data-pillar="<?php echo $pKey; ?>">
                         <div class="target-info">
-                            <div class="target-title"><span class="target-icon"><?php echo $pIcon; ?></span> <?php echo $t['requirement']; ?></div>
+                            <div class="target-title"><span class="target-icon"><?php echo $pIcon; ?></span> <?php echo $t['component']; ?></div>
                             <div class="target-meta">
                                 <span><strong>Pillar:</strong> <?php echo $t['pillar']; ?></span>
+                                <span><strong>Requirement:</strong> <?php echo $t['requirement']; ?></span>
                                 <span><strong>Required:</strong> <?php echo $t['target_qty']; ?></span>
                                 <span><strong>Type:</strong> <?php echo $t['target_level'] == 'M' ? 'Mandatory' : 'Encouraged'; ?></span>
                             </div>

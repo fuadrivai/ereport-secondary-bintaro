@@ -27,6 +27,9 @@
                             <option value="7" <?php echo ($mode == 'edit' && $data['tingkat'] == '7') ? 'selected' : ''; ?>>Grade 7</option>
                             <option value="8" <?php echo ($mode == 'edit' && $data['tingkat'] == '8') ? 'selected' : ''; ?>>Grade 8</option>
                             <option value="9" <?php echo ($mode == 'edit' && $data['tingkat'] == '9') ? 'selected' : ''; ?>>Grade 9</option>
+                            <option value="10" <?php echo ($mode == 'edit' && $data['tingkat'] == '10') ? 'selected' : ''; ?>>Grade 10</option>
+                            <option value="11" <?php echo ($mode == 'edit' && $data['tingkat'] == '11') ? 'selected' : ''; ?>>Grade 11</option>
+                            <option value="12" <?php echo ($mode == 'edit' && $data['tingkat'] == '12') ? 'selected' : ''; ?>>Grade 12</option>
                         </select>
                     </div>
                 </div>

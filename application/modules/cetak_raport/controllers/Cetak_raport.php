@@ -164,19 +164,9 @@
                             c.id idmapel, c.kkm, c.lang, a.tasm, c.kd_singkat, a.jenis, a.catatan, a.nilai as nilai
                             FROM t_nilai a
                             INNER JOIN m_mapel c ON a.id_mapel_kd = c.id
-                            WHERE 
-                            a.jenis= 't'
-                            AND a.id_siswa = $id_siswa
+                            WHERE a.id_siswa = $id_siswa
                             AND a.tasm = '" . $tasm . "'
-                            OR
-                            a.jenis= 'c'
-                            AND a.id_siswa = $id_siswa
-                            AND a.tasm = '" . $tasm . "'
-                            OR
-                            a.jenis= 'a'
-                            AND a.id_siswa = $id_siswa
-                            AND a.tasm = '" . $tasm . "'
-                            ")->result_array();
+                            AND a.jenis IN ('t', 'a', 'p', 'b', 'c')")->result_array();
 
             $ambil_np_submp = $this->db->query("SELECT 
                                         b.id_mapel, c.kd_singkat
@@ -208,6 +198,10 @@
                     $array1[$idx]['a'] = $a2['nilai'];
                 } else if ($a2['jenis'] == "c") {
                     $array1[$idx]['c'] = $a2['catatan'];
+                } else if ($a2['jenis'] == "p") {
+                    $array1[$idx]['p'] = $a2['nilai'];
+                } else if ($a2['jenis'] == "b") {
+                    $array1[$idx]['b'] = $a2['nilai'];
                 }
             }
             foreach ($ambil_uts as $a2) {
@@ -223,6 +217,10 @@
                     $array1[$idx]['a'] = $a2['nilai'];
                 } else if ($a2['jenis'] == "c") {
                     $array1[$idx]['c'] = $a2['catatan'];
+                } else if ($a2['jenis'] == "p") {
+                    $array1[$idx]['p'] = $a2['nilai'];
+                } else if ($a2['jenis'] == "b") {
+                    $array1[$idx]['b'] = $a2['nilai'];
                 }
             }
 
@@ -292,8 +290,18 @@
 
                 $__tengah = empty($array1[$k]['t']) ? 0 : $array1[$k]['t'];
                 $__akhir = empty($array1[$k]['a']) ? 0 : $array1[$k]['a'];
+                $__perf = empty($array1[$k]['p']) ? 0 : $array1[$k]['p'];
+                $__buzz = empty($array1[$k]['b']) ? 0 : $array1[$k]['b'];
 
-                $_np = round((((2 * ($jumlah_n_h / $jumlah_h)) + $__tengah + $__akhir) / 4), 0);
+                $components_np = [
+                    'h' => $array1[$k]['h'] ?? [],
+                    'b' => $__buzz,
+                    't' => $__tengah,
+                    'a' => $__akhir,
+                    'p' => $__perf,
+                ];
+                $_np = hitung_nilai_sop($components_np, $k, (int)$d['semester'], false, $d['det_siswa']->tingkat);
+
                 $nilai_pengetahuan[$k]['nilai'] = number_format($_np);
                 $nilai_pengetahuan[$k]['predikat'] = nilai_huruf($kkmx, $_np);
                 if ($lang_mapel == 'eng') {
@@ -320,23 +328,9 @@
                             c.id idmapel, c.kkm, c.lang, a.tasm, c.kd_singkat, a.jenis, a.catatan, a.nilai as nilai
                             FROM t_nilai_ket a
                             INNER JOIN m_mapel c ON a.id_mapel_kd = c.id
-                            WHERE 
-                            a.jenis= 't'
-                            AND a.id_siswa = $id_siswa
+                            WHERE a.id_siswa = $id_siswa
                             AND a.tasm = '" . $tasm . "'
-                            OR
-                            a.jenis= 'a'
-                            AND a.id_siswa = $id_siswa
-                            AND a.tasm = '" . $tasm . "'
-                            OR
-                            a.jenis= 'c'
-                            AND a.id_siswa = $id_siswa
-                            AND a.tasm = '" . $tasm . "'
-                            OR
-                            a.jenis= 'p'
-                            AND a.id_siswa = $id_siswa
-                            AND a.tasm = '" . $tasm . "'
-                                    ")->result_array();
+                            AND a.jenis IN ('t', 'a', 'p', 'b', 'c')")->result_array();
 
             //echo var_dump($ambil_nk);
             //ambil id mapel, kode singkat
@@ -368,6 +362,8 @@
                     $array2[$idx]['t'] = $a22['nilai'];
                 } else if ($a22['jenis'] == "a") {
                     $array2[$idx]['a'] = $a22['nilai'];
+                } else if ($a22['jenis'] == "b") {
+                    $array2[$idx]['b'] = $a22['nilai'];
                 }
             }
             foreach ($ambil_nkuts as $a22) {
@@ -381,6 +377,8 @@
                     $array2[$idx]['t'] = $a22['nilai'];
                 } else if ($a22['jenis'] == "a") {
                     $array2[$idx]['a'] = $a22['nilai'];
+                } else if ($a22['jenis'] == "b") {
+                    $array2[$idx]['b'] = $a22['nilai'];
                 } else if ($a22['jenis'] == "c") {
                     $array2[$idx]['c'] = $a22['catatan'];
                 }
@@ -431,11 +429,12 @@
                 foreach ($desk as $r => $s) {
                     $txt_desk[] = $r . " " . implode(", ", $s);
                 }
-                $__tengah = empty($array2[$k]['t']) ? 0 : $array2[$k]['t'];
-                $__akhir = empty($array2[$k]['a']) ? 0 : $array2[$k]['a'];
                 $__praktik = empty($array2[$k]['p']) ? 0 : $array2[$k]['p'];
-                $jumlah_array_nilai += 1;
-                $_nilai_keterampilan = round((((2 * (($__praktik + $jumlah_nilai) / $jumlah_array_nilai)) + $__tengah + $__akhir) / 4), 0);
+                $_nilai_keterampilan = hitung_nilai_keterampilan_sop([
+                    'h' => $array2[$k]['h'] ?? [],
+                    'p' => $__praktik
+                ], $k);
+
                 $nilai_keterampilan[$k]['nilai'] = number_format($_nilai_keterampilan);
                 $nilai_keterampilan[$k]['predikat'] = nilai_huruf($kkmx, $_nilai_keterampilan);
                 if ($lang_mapel == 'eng') {
@@ -2147,11 +2146,12 @@
                 $__tengah = empty($array1[$k]['t']) ? 0 : $array1[$k]['t'];
                 $__akhir = empty($array1[$k]['a']) ? 0 : $array1[$k]['a'];
 
-                if ($tingkat == 1 || $tingkat == 2) {
-                    $_np = round(($jumlah_n_h / $jumlah_h), 0);
-                } else {
-                    $_np = round((((2 * ($jumlah_n_h / $jumlah_h)) + $__tengah + $__akhir) / 4), 0);
-                }
+                $components_np = [
+                    'h' => $array1[$k]['h'] ?? [],
+                    't' => $__tengah,
+                    'a' => $__akhir,
+                ];
+                $_np = hitung_nilai_sop($components_np, 'PROJECT', (int)$d['semester'], false, $tingkat);
 
                 $nilai_pengetahuan[$k]['nilai'] = number_format($_np);
                 $nilai_pengetahuan[$k]['predikat'] = nilai_huruf($kkmx, $_np);
@@ -2608,19 +2608,9 @@
                             c.id idmapel, c.kkm, c.lang, a.tasm, c.kd_singkat, a.jenis, a.catatan, a.nilai as nilai
                             FROM t_nilai a
                             INNER JOIN m_mapel c ON a.id_mapel_kd = c.id
-                            WHERE 
-                            a.jenis= 't'
-                            AND a.id_siswa = $id_siswa
+                            WHERE a.id_siswa = $id_siswa
                             AND a.tasm = '" . $tasm . "'
-                            OR
-                            a.jenis= 'a'
-                            AND a.id_siswa = $id_siswa
-                            AND a.tasm = '" . $tasm . "'
-                            OR
-                            a.jenis= 'c'
-                            AND a.id_siswa = $id_siswa
-                            AND a.tasm = '" . $tasm . "'
-                            ")->result_array();
+                            AND a.jenis IN ('t', 'a', 'p', 'b', 'c')")->result_array();
 
             $ambil_np_submp = $this->db->query("SELECT 
                                         b.id_mapel, c.kd_singkat
@@ -2652,6 +2642,10 @@
                     $array1[$idx]['a'] = $a2['nilai'];
                 } else if ($a2['jenis'] == "c") {
                     $array1[$idx]['c'] = $a2['catatan'];
+                } else if ($a2['jenis'] == "p") {
+                    $array1[$idx]['p'] = $a2['nilai'];
+                } else if ($a2['jenis'] == "b") {
+                    $array1[$idx]['b'] = $a2['nilai'];
                 }
             }
             foreach ($ambil_uts as $a2) {
@@ -2667,6 +2661,10 @@
                     $array1[$idx]['a'] = $a2['nilai'];
                 } else if ($a2['jenis'] == "c") {
                     $array1[$idx]['c'] = $a2['catatan'];
+                } else if ($a2['jenis'] == "p") {
+                    $array1[$idx]['p'] = $a2['nilai'];
+                } else if ($a2['jenis'] == "b") {
+                    $array1[$idx]['b'] = $a2['nilai'];
                 }
             }
 
@@ -2736,8 +2734,17 @@
 
                 $__tengah = empty($array1[$k]['t']) ? 0 : $array1[$k]['t'];
                 $__akhir = empty($array1[$k]['a']) ? 0 : $array1[$k]['a'];
+                $__perf = empty($array1[$k]['p']) ? 0 : $array1[$k]['p'];
+                $__buzz = empty($array1[$k]['b']) ? 0 : $array1[$k]['b'];
 
-                $_np = round((((2 * ($jumlah_n_h / $jumlah_h)) + $__tengah + $__akhir) / 4), 0);
+                $components_np = [
+                    'h' => $array1[$k]['h'] ?? [],
+                    'b' => $__buzz,
+                    't' => $__tengah,
+                    'a' => $__akhir,
+                    'p' => $__perf,
+                ];
+                $_np = hitung_nilai_sop($components_np, $k, (int)$d['semester'], false, $d['det_siswa']->tingkat);
 
                 $nilai_pengetahuan[$k]['nilai'] = number_format($_np);
                 $nilai_pengetahuan[$k]['predikat'] = nilai_huruf($kkmx, $_np);
@@ -2765,23 +2772,9 @@
                             c.id idmapel, c.kkm, c.lang, a.tasm, c.kd_singkat, a.jenis, a.catatan, a.nilai as nilai
                             FROM t_nilai_ket a
                             INNER JOIN m_mapel c ON a.id_mapel_kd = c.id
-                            WHERE 
-                            a.jenis= 't'
-                            AND a.id_siswa = $id_siswa
+                            WHERE a.id_siswa = $id_siswa
                             AND a.tasm = '" . $tasm . "'
-                            OR
-                            a.jenis= 'a'
-                            AND a.id_siswa = $id_siswa
-                            AND a.tasm = '" . $tasm . "'
-                            OR
-                            a.jenis= 'c'
-                            AND a.id_siswa = $id_siswa
-                            AND a.tasm = '" . $tasm . "'
-                            OR
-                            a.jenis= 'p'
-                            AND a.id_siswa = $id_siswa
-                            AND a.tasm = '" . $tasm . "'
-            ")->result_array();
+                            AND a.jenis IN ('t', 'a', 'p', 'b', 'c')")->result_array();
             $ambil_nicb = $this->db->query("SELECT 
             c.id idmapel, c.kkm, a.tasm, c.kd_singkat, a.jenis, if(a.jenis='h',CONCAT(a.nilai,'//',d.nama_kd),a.nilai) nilai
             FROM t_nilai_icb a
@@ -2843,6 +2836,8 @@
                     $array2[$idx]['t'] = $a22['nilai'];
                 } else if ($a22['jenis'] == "a") {
                     $array2[$idx]['a'] = $a22['nilai'];
+                } else if ($a22['jenis'] == "b") {
+                    $array2[$idx]['b'] = $a22['nilai'];
                 }
             }
             foreach ($ambil_nkuts as $a22) {
@@ -2856,6 +2851,8 @@
                     $array2[$idx]['t'] = $a22['nilai'];
                 } else if ($a22['jenis'] == "a") {
                     $array2[$idx]['a'] = $a22['nilai'];
+                } else if ($a22['jenis'] == "b") {
+                    $array2[$idx]['b'] = $a22['nilai'];
                 }
             }
             foreach ($ambil_nicb as $a22) {
@@ -2945,12 +2942,12 @@
                 foreach ($desk as $r => $s) {
                     $txt_desk[] = $r . " " . implode(", ", $s);
                 }
-                $__tengah = empty($array2[$k]['t']) ? 0 : $array2[$k]['t'];
-                $__akhir = empty($array2[$k]['a']) ? 0 : $array2[$k]['a'];
                 $__praktik = empty($array2[$k]['p']) ? 0 : $array2[$k]['p'];
                 $nilai_keterampilan[$k]['catatan'] = empty($array2[$k]['c']) ? '-' : $array2[$k]['c'];
-                $jumlah_array_nilai += 1;
-                $_nilai_keterampilan = round((((2 * (($__praktik + $jumlah_nilai) / $jumlah_array_nilai)) + $__tengah + $__akhir) / 4), 0);
+                $_nilai_keterampilan = hitung_nilai_keterampilan_sop([
+                    'h' => $array2[$k]['h'] ?? [],
+                    'p' => $__praktik
+                ], $k);
                 $nilai_keterampilan[$k]['nilai'] = number_format($_nilai_keterampilan);
                 $nilai_keterampilan[$k]['predikat'] = nilai_huruf($kkmx, $_nilai_keterampilan);
                 $nilai_keterampilan[$k]['desk'] = implode("; ", $txt_desk);
@@ -4186,6 +4183,10 @@
                             $data_nilai['t'] = $a2['nilai'];
                         } else if ($a2['jenis'] == "c") {
                             $data_nilai['c'] = $a2['catatan'];
+                        } else if ($a2['jenis'] == "p") {
+                            $data_nilai['p'] = $a2['nilai'];
+                        } else if ($a2['jenis'] == "b") {
+                            $data_nilai['b'] = $a2['nilai'];
                         } else if ($a2['jenis'] == "h") {
                             $data_nilai['h'][] = $a2['nilai'];
                         }
@@ -4201,6 +4202,10 @@
                             $data_nilai['t'] = $a2['nilai'];
                         } else if ($a2['jenis'] == "c") {
                             $data_nilai['c'] = $a2['catatan'];
+                        } else if ($a2['jenis'] == "p") {
+                            $data_nilai['p'] = $a2['nilai'];
+                        } else if ($a2['jenis'] == "b") {
+                            $data_nilai['b'] = $a2['nilai'];
                         } else if ($a2['jenis'] == "h") {
                             $data_nilai['h'][] = $a2['nilai'];
                         }
@@ -4212,12 +4217,19 @@
         }
         function hitung_nilai_pengetahuan($table, $id_siswa, $tasm, $id_kelas)
         {
+            $tahun_num = substr($tasm, 0, 4);
+            $sem_aktif = (int)substr($tasm, 4, 1);
+            $siswa = siswa($id_siswa, $tahun_num);
+            $tingkat_siswa = $siswa->tingkat ?? null;
+
             $ambil_np = get_nilai_utama($table, $id_siswa, $tasm);
             $array1 = $this->mapping_nilai($table, $id_siswa, $tasm);
             $nilai_pengetahuan = [];
+            $kkmx = 75;
+            $lang_mapel = 'eng';
             foreach ($ambil_np as $a2) {
-                $kkmx = $a2['subject_kkm']?? $a2['kkm'];
-                $lang_mapel = $a2['lang'];
+                $kkmx = $a2['subject_kkm']?? $a2['kkm'] ?? 75;
+                $lang_mapel = $a2['lang'] ?? 'eng';
             }
             foreach ($array1 as $k) {
 
@@ -4259,9 +4271,20 @@
 
                 $__tengah = empty($k['t']) ? 0 : $k['t'];
                 $__akhir = empty($k['a']) ? 0 : $k['a'];
+                $__perf = empty($k['p']) ? 0 : $k['p'];
+                $__buzz = empty($k['b']) ? 0 : $k['b'];
 
-                $_np = round((((2 * ($jumlah_n_h / $jumlah_h)) + $__tengah + $__akhir) / 4), 0);
+                $components_np = [
+                    'h' => $k['h'] ?? [],
+                    'b' => $__buzz,
+                    't' => $__tengah,
+                    'a' => $__akhir,
+                    'p' => $__perf,
+                ];
+                $_np = hitung_nilai_sop($components_np, $k['id_mapel'], $sem_aktif, false, $tingkat_siswa);
+
                 $guru_mapel = get_guru_mapel($k['id_mapel'], $id_kelas, $tasm);
+                $kkm_val = $k['kkm'] ?? $kkmx;
                 $pengetahuan = [
                     'id_mapel' => $k['id_mapel'],
                     'nama_guru' => $guru_mapel->namaguru,
@@ -4270,8 +4293,8 @@
                     'kelompok' => $k['kelompok'],
                     'kd_singkat' => $k['kd_singkat'],
                     'nilai' => number_format($_np),
-                    'predikat' => nilai_huruf($k['kkm'], $_np),
-                    'kkm' => $k['kkm'],
+                    'predikat' => nilai_huruf($kkm_val, $_np),
+                    'kkm' => $kkm_val,
                     "tipe" => 1, // 1. Pengetahuan 2. Keterampilan
 
                 ];
@@ -4312,6 +4335,8 @@
                             $data_nilai['c'] = $a2['catatan'];
                         } else if ($a2['jenis'] == "p") {
                             $data_nilai['p'] = $a2['nilai'];
+                        } else if ($a2['jenis'] == "b") {
+                            $data_nilai['b'] = $a2['nilai'];
                         } else if ($a2['jenis'] == "h") {
                             $data_nilai['h'][] = $a2['nilai'];
                         }
@@ -4328,6 +4353,8 @@
                             $data_nilai['c'] = $a2['catatan'];
                         } else if ($a2['jenis'] == "p") {
                             $data_nilai['p'] = $a2['nilai'];
+                        } else if ($a2['jenis'] == "b") {
+                            $data_nilai['b'] = $a2['nilai'];
                         } else if ($a2['jenis'] == "h") {
                             $data_nilai['h'][] = $a2['nilai'];
                         }
@@ -4341,9 +4368,11 @@
         function hitung_nilai_keterampilan($table, $id_siswa, $tasm, $id_kelas)
         {
             $ambil_np = get_nilai_utama('t_nilai', $id_siswa, $tasm);
+            $kkmx = 75;
+            $lang_mapel = 'eng';
             foreach ($ambil_np as $a2) {
-                $kkmx = $a2['kkm'];
-                $lang_mapel = $a2['lang'];
+                $kkmx = $a2['subject_kkm'] ?? $a2['kkm'] ?? 75;
+                $lang_mapel = $a2['lang'] ?? 'eng';
             }
             $array2 = $this->mapping_nilai_keterampilan($table, $id_siswa, $tasm);
             $nilai_keterampilan = array();
@@ -4381,13 +4410,12 @@
                 foreach ($desk as $r => $s) {
                     $txt_desk[] = $r . " " . implode(", ", $s);
                 }
-                $__tengah = empty($k['t']) ? 0 : $k['t'];
-                $__akhir = empty($k['a']) ? 0 : $k['a'];
                 $__praktik = empty($k['p']) ? 0 : $k['p'];
-                $jumlah_array_nilai += 1;
-                $_nilai_keterampilan = round((((2 * (($__praktik + $jumlah_nilai) / $jumlah_array_nilai)) + $__tengah + $__akhir) / 4), 0);
-                // $nilai_keterampilan[$k]['nilai'] = number_format($_nilai_keterampilan);
-                // $nilai_keterampilan[$k]['predikat'] = nilai_huruf($kkmx, $_nilai_keterampilan);
+                $_nilai_keterampilan = hitung_nilai_keterampilan_sop([
+                    'h' => $k['h'] ?? [],
+                    'p' => $__praktik
+                ], $k['id_mapel']);
+
                 $guru_mapel = get_guru_mapel($k['id_mapel'], $id_kelas, $tasm);
                 $keterampilan = [
                     'id_mapel' => $k['id_mapel'],

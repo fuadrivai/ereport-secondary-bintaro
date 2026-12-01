@@ -136,6 +136,13 @@
             background: var(--sidebar-bg) !important;
             box-shadow: 1px 0 0 0 rgba(255, 255, 255, 0.05) !important;
             border: none !important;
+            z-index: 1000 !important;
+        }
+
+        .modal {
+            z-index: 1060 !important;
+        }
+        .modal-backdrop {
             z-index: 1050 !important;
         }
 

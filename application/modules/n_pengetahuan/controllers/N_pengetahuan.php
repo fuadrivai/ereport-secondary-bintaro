@@ -309,10 +309,12 @@ class N_pengetahuan extends CI_Controller {
         $q_siswa_kelas = $this->db->query("SELECT a.id_siswa, b.nama nmsiswa FROM t_kelas_siswa a LEFT JOIN m_siswa b ON a.id_siswa = b.id WHERE a.id_kelas = '".$pc_bawa[1]."' AND a.ta = '".$this->d['tahun']."'")->result_array();
 
         $d_kd = array();
+        $kd_codes = array();
         if (!empty($q_kd_guru_ini)) {
             foreach ($q_kd_guru_ini as $v) {
                 $idx = $v['id'];
                 $d_kd[$idx]['kode'] = $v['no_kd'];
+                $kd_codes[] = trim((string)$v['no_kd']);
             }
         }
         $d_nilai = array();
@@ -788,10 +790,12 @@ public function import_from_agilix($bawa){
         $q_siswa_kelas = $this->db->query("SELECT a.id_siswa, b.nama nmsiswa FROM t_kelas_siswa a LEFT JOIN m_siswa b ON a.id_siswa = b.id WHERE a.id_kelas = '".$pc_bawa[1]."' AND a.ta = '".$this->d['tahun']."'")->result_array();
 
         $d_kd = array();
+        $kd_codes = array();
         if (!empty($q_kd_guru_ini)) {
             foreach ($q_kd_guru_ini as $v) {
                 $idx = $v['id'];
                 $d_kd[$idx]['kode'] = $v['no_kd'];
+                $kd_codes[] = trim((string)$v['no_kd']);
             }
         }
         if (!empty($d_kd)) {
@@ -856,7 +860,7 @@ public function import_from_agilix($bawa){
 
         $xmlManifest = @simplexml_load_string($manifestResponse);
         $knowledgeFolderId = null;
-        $targetFolderName = ($semester == 2) ? 'Knowledge 2' : 'Knowledge';
+        $targetFolderName = ($semester == 2) ? 'Knowledge 2' : 'Knowledge 1';
 
         if ($xmlManifest) {
             $eReportItem = null;
@@ -906,28 +910,38 @@ public function import_from_agilix($bawa){
 
         $id_siswa = $siswa->id;
 
-        $midtermScore = 0;
-        $finalScore = 0;
+        $midtermScore = null;
+        $finalScore = null;
+        $alternativeScore = null;
+        $practicalScore = null;
 
         // Ambil Nilai per Item
         if (isset($enrollment->grades->items->item)) {
             foreach ($enrollment->grades->items->item as $item) {
                 $gradable = (string)$item['gradable'];
                 $achieved = (string)$item['achieved'];
-                $title    = (string)$item['title'];
+                $possible = (string)$item['possible'];
+                $title    = trim((string)$item['title']);
                 $parentId = (string)$item['parentid'];
+                $itemId   = (string)$item['itemid'];
 
-                if ($knowledgeFolderId && $parentId !== $knowledgeFolderId) {
+                if ($gradable !== 'true') {
                     continue;
                 }
 
-                if ($gradable === 'true') {
+                $isKnowledgeItem = ($knowledgeFolderId && $parentId === $knowledgeFolderId);
+
+                if ($isKnowledgeItem) {
                     $nilai = ($achieved !== '') ? floatval($achieved) : 0;
 
                     if ($title === 'Midterm Score') {
                         $midtermScore = $nilai;
-                    } elseif ($title === 'Final Score') {
+                    } elseif ($title === 'Final Score' || $title === 'End-of-Year Score') {
                         $finalScore = $nilai;
+                    } elseif ($title === 'Alternative Assessment') {
+                        $alternativeScore = $nilai;
+                    } elseif ($title === 'Practical Test Score' || $title === 'Practical Test' || $title === 'Performance Task') {
+                        $practicalScore = $nilai;
                     } elseif ($achieved !== '') {
                         // Cari KD berdasarkan Title di tabel t_mapel_kd
                         $kd = $this->db->query("SELECT id FROM t_mapel_kd WHERE no_kd = ? AND id_mapel = ? AND tingkat = ? AND semester = ? AND jenis = 'P'", 
@@ -939,15 +953,65 @@ public function import_from_agilix($bawa){
                         }
                     }
                     $successCount++;
+                } else {
+                    // Item di luar Knowledge Folder: Cek apakah tugas manual guru (Buzz Assignment)
+                    // Syarat: bukan item sistem e-report dan ada nilai (achieved !== '')
+                    $systemTitles = [
+                        'Midterm Score', 'Final Score', 'End-of-Year Score', 
+                        'Alternative Assessment', 'Practical Test Score', 'Practical Test', 'Performance Task'
+                    ];
+
+                    if ($achieved !== '' && !in_array($title, $systemTitles) && !in_array($title, $kd_codes)) {
+                        $achievedVal = floatval($achieved);
+                        $possibleVal = (!empty($possible) && floatval($possible) > 0) ? floatval($possible) : 100;
+                        $scoreNormalized = ($possibleVal > 0) ? round(($achievedVal / $possibleVal) * 100, 2) : $achievedVal;
+
+                        $this->db->query("REPLACE INTO t_nilai_buzz_detail (id_guru_mapel, id_siswa, tasm, item_id, item_title, nilai)
+                                          VALUES (?, ?, ?, ?, ?, ?)", 
+                                          [$id_guru_mapel, $id_siswa, $tasm, $itemId, $title, $scoreNormalized]);
+                        $successCount++;
+                    }
                 }
             }
         }
 
-        // Simpan Midterm & Final (0 jika tidak ada)
-        $this->db->query("REPLACE INTO t_nilai (id_guru_mapel, tasm, jenis, id_mapel_kd, id_siswa, nilai)
-                          VALUES (?, ?, 't', ?, ?, ?)", [$id_guru_mapel, $tasm, $id_mapel, $id_siswa, $midtermScore]);
-        $this->db->query("REPLACE INTO t_nilai (id_guru_mapel, tasm, jenis, id_mapel_kd, id_siswa, nilai)
-                          VALUES (?, ?, 'a', ?, ?, ?)", [$id_guru_mapel, $tasm, $id_mapel, $id_siswa, $finalScore]);
+        // Simpan nilai berdasarkan kategori mapel SOP
+        $kategoriMapel = get_kategori_penilaian_mapel($id_mapel);
+
+        if ($kategoriMapel === 'without_written') {
+            // Mapel non-written: Simpan alternative score jika ada di Buzz
+            if ($alternativeScore !== null) {
+                $this->db->query("REPLACE INTO t_nilai (id_guru_mapel, tasm, jenis, id_mapel_kd, id_siswa, nilai)
+                                  VALUES (?, ?, 'p', ?, ?, ?)", [$id_guru_mapel, $tasm, $id_mapel, $id_siswa, $alternativeScore]);
+            }
+            // Simpan Midterm hanya jika itemnya ada di Buzz (backward compatibility guru yang input PTS kemarin)
+            if ($midtermScore !== null) {
+                $this->db->query("REPLACE INTO t_nilai (id_guru_mapel, tasm, jenis, id_mapel_kd, id_siswa, nilai)
+                                  VALUES (?, ?, 't', ?, ?, ?)", [$id_guru_mapel, $tasm, $id_mapel, $id_siswa, $midtermScore]);
+            }
+        } else {
+            // Mapel dengan ujian tertulis (with_performance / without_performance)
+            $this->db->query("REPLACE INTO t_nilai (id_guru_mapel, tasm, jenis, id_mapel_kd, id_siswa, nilai)
+                              VALUES (?, ?, 't', ?, ?, ?)", [$id_guru_mapel, $tasm, $id_mapel, $id_siswa, ($midtermScore !== null ? $midtermScore : 0)]);
+            $this->db->query("REPLACE INTO t_nilai (id_guru_mapel, tasm, jenis, id_mapel_kd, id_siswa, nilai)
+                              VALUES (?, ?, 'a', ?, ?, ?)", [$id_guru_mapel, $tasm, $id_mapel, $id_siswa, ($finalScore !== null ? $finalScore : 0)]);
+            if ($practicalScore !== null) {
+                $this->db->query("REPLACE INTO t_nilai (id_guru_mapel, tasm, jenis, id_mapel_kd, id_siswa, nilai)
+                                  VALUES (?, ?, 'p', ?, ?, ?)", [$id_guru_mapel, $tasm, $id_mapel, $id_siswa, $practicalScore]);
+                $this->db->query("REPLACE INTO t_nilai_ket (id_guru_mapel, tasm, jenis, id_mapel_kd, id_siswa, nilai)
+                                  VALUES (?, ?, 'p', ?, ?, ?)", [$id_guru_mapel, $tasm, $id_mapel, $id_siswa, $practicalScore]);
+            }
+        }
+
+        // Hitung & simpan agregasi Buzz Assignment (jenis = 'b', bobot 10%)
+        $avgBuzz = $this->db->query("SELECT ROUND(AVG(nilai)) as avg_val 
+                                     FROM t_nilai_buzz_detail 
+                                     WHERE id_guru_mapel = ? AND id_siswa = ? AND tasm = ?", 
+                                     [$id_guru_mapel, $id_siswa, $tasm])->row();
+        if ($avgBuzz && $avgBuzz->avg_val !== null) {
+            $this->db->query("REPLACE INTO t_nilai (id_guru_mapel, tasm, jenis, id_mapel_kd, id_siswa, nilai)
+                              VALUES (?, ?, 'b', ?, ?, ?)", [$id_guru_mapel, $tasm, $id_mapel, $id_siswa, $avgBuzz->avg_val]);
+        }
     }
 
     echo json_encode([
@@ -1015,20 +1079,22 @@ public function webhook_grade_created()
 
     if ($siswa && $detil_mp) {
         $itemTitle = '';
+        $possible  = '';
         
         // Cari Title di dalam list items (XML structure)
         // Biasanya: <grades><items><item itemid="..." title="..." />
         if (isset($enrollment->grades->items->item)) {
             foreach ($enrollment->grades->items->item as $it) {
                 if ((string)$it['itemid'] === $itemId) {
-                    $itemTitle = (string)$it['title'];
+                    $itemTitle = trim((string)$it['title']);
+                    $possible  = (string)$it['possible'];
                     break;
                 }
             }
         }
 
         // Simpan Nilai
-        $this->save_score_from_xml($itemTitle, $detil_mp, $siswa->id, $achieved);
+        $this->save_score_from_xml($itemTitle, $detil_mp, $siswa->id, $achieved, $itemId, $possible);
     }
 
     echo json_encode(['status' => 'success']);
@@ -1037,16 +1103,24 @@ public function webhook_grade_created()
 /**
  * Fungsi simpan nilai yang mendukung logika XML
  */
-private function save_score_from_xml($title, $mp, $siswa_id, $nilai) {
+private function save_score_from_xml($title, $mp, $siswa_id, $nilai, $itemId = null, $possible = null) {
     $tasm = $this->d['tasm'];
     $sem  = $this->d['semester'];
 
     if ($title === 'Midterm Score') {
         $this->db->query("REPLACE INTO t_nilai (id_guru_mapel, tasm, jenis, id_mapel_kd, id_siswa, nilai) 
                           VALUES (?, ?, 't', ?, ?, ?)", [$mp['id'], $tasm, $mp['id_mapel'], $siswa_id, $nilai]);
-    } elseif ($title === 'Final Score') {
+    } elseif ($title === 'Final Score' || $title === 'End-of-Year Score') {
         $this->db->query("REPLACE INTO t_nilai (id_guru_mapel, tasm, jenis, id_mapel_kd, id_siswa, nilai) 
                           VALUES (?, ?, 'a', ?, ?, ?)", [$mp['id'], $tasm, $mp['id_mapel'], $siswa_id, $nilai]);
+    } elseif ($title === 'Alternative Assessment') {
+        $this->db->query("REPLACE INTO t_nilai (id_guru_mapel, tasm, jenis, id_mapel_kd, id_siswa, nilai) 
+                          VALUES (?, ?, 'p', ?, ?, ?)", [$mp['id'], $tasm, $mp['id_mapel'], $siswa_id, $nilai]);
+    } elseif ($title === 'Practical Test Score' || $title === 'Practical Test' || $title === 'Performance Task') {
+        $this->db->query("REPLACE INTO t_nilai (id_guru_mapel, tasm, jenis, id_mapel_kd, id_siswa, nilai) 
+                          VALUES (?, ?, 'p', ?, ?, ?)", [$mp['id'], $tasm, $mp['id_mapel'], $siswa_id, $nilai]);
+        $this->db->query("REPLACE INTO t_nilai_ket (id_guru_mapel, tasm, jenis, id_mapel_kd, id_siswa, nilai) 
+                          VALUES (?, ?, 'p', ?, ?, ?)", [$mp['id'], $tasm, $mp['id_mapel'], $siswa_id, $nilai]);
     } else {
         // Cari ID KD berdasarkan title yang didapat dari XML
         $kd = $this->db->query("SELECT id FROM t_mapel_kd 
@@ -1055,6 +1129,31 @@ private function save_score_from_xml($title, $mp, $siswa_id, $nilai) {
         if ($kd) {
             $this->db->query("REPLACE INTO t_nilai (id_guru_mapel, tasm, jenis, id_mapel_kd, id_siswa, nilai) 
                               VALUES (?, ?, 'h', ?, ?, ?)", [$mp['id'], $tasm, $kd->id, $siswa_id, $nilai]);
+        } else {
+            // JIKA BUKAN KD dan BUKAN ITEM E-REPORT: Ini adalah Tugas Manual Guru (Buzz Assignment)
+            if (!empty($itemId) && !empty($title)) {
+                $possibleVal = (!empty($possible) && floatval($possible) > 0) ? floatval($possible) : 100;
+                $achievedVal = floatval($nilai);
+                $scoreNormalized = ($possibleVal > 0) ? round(($achievedVal / $possibleVal) * 100, 2) : $achievedVal;
+
+                // 1. Simpan/update detail ke tabel t_nilai_buzz_detail
+                $this->db->query("REPLACE INTO t_nilai_buzz_detail (id_guru_mapel, id_siswa, tasm, item_id, item_title, nilai)
+                                  VALUES (?, ?, ?, ?, ?, ?)", 
+                                  [$mp['id'], $siswa_id, $tasm, $itemId, $title, $scoreNormalized]);
+
+                // 2. Hitung rata-rata terbaru dari t_nilai_buzz_detail untuk siswa & mapel ini
+                $avgBuzz = $this->db->query("SELECT ROUND(AVG(nilai)) as avg_val 
+                                             FROM t_nilai_buzz_detail 
+                                             WHERE id_guru_mapel = ? AND id_siswa = ? AND tasm = ?", 
+                                             [$mp['id'], $siswa_id, $tasm])->row();
+
+                // 3. Update nilai agregasi Buzz Assignment (jenis = 'b') ke t_nilai
+                if ($avgBuzz && $avgBuzz->avg_val !== null) {
+                    $this->db->query("REPLACE INTO t_nilai (id_guru_mapel, tasm, jenis, id_mapel_kd, id_siswa, nilai) 
+                                      VALUES (?, ?, 'b', ?, ?, ?)", 
+                                      [$mp['id'], $tasm, $mp['id_mapel'], $siswa_id, $avgBuzz->avg_val]);
+                }
+            }
         }
     }
 }
@@ -1178,16 +1277,9 @@ public function create_gradebook_items_in_buzz($bawa) {
     if (!$knowledgeFolderId) {
         $knowledgeFolderId = 'knowledge-' . time();
         $this->buzz_put_xml($token, "<requests><item entityid='{$courseId}' itemid='{$knowledgeFolderId}'><data><title>{$titles}</title><parent>{$topicId}</parent><sequence>a</sequence></data></item></requests>");
-        
-        // Buat Midterm & Final otomatis
-        $fixed = ['Midterm Score', 'Final Score'];
-        foreach ($fixed as $f) {
-            $fId = strtolower(str_replace(' ', '-', $f)) . '-' . time();
-            $this->create_assignment_xml($token, $courseId, $fId, $f, $knowledgeFolderId);
-        }
     }
 
-    // 7. Sinkronisasi KD (Cari yang belum ada)
+    // 7. Kumpulkan existing titles di bawah Knowledge Folder
     $existingTitles = [];
     // Reset stack untuk scan ulang judul di bawah Knowledge Folder
     $stack = [];
@@ -1204,11 +1296,46 @@ public function create_gradebook_items_in_buzz($bawa) {
         }
     }
 
+    // 8. Tentukan item penilaian berdasarkan Kategori SOP Mapel
+    $kategori = get_kategori_penilaian_mapel($id_mapel);
+    $fixed = [];
+
+    if ($kategori === 'without_written') {
+        // Without Written Exam: Hanya Alternative Assessment (dan KD topics)
+        // Tidak membuat Midterm Score atau Final Score
+        $fixed = ['Alternative Assessment'];
+    } elseif ($kategori === 'with_performance') {
+        // With Performance: Midterm Score, Final Score / End-of-Year Score, dan Practical Test Score
+        $finalScoreTitle = ($this->d['semester'] == 2) ? 'End-of-Year Score' : 'Final Score';
+        if ($this->d['semester'] == 2 && in_array('Final Score', $existingTitles)) {
+            $finalScoreTitle = 'Final Score';
+        }
+        $fixed = ['Midterm Score', $finalScoreTitle, 'Practical Test Score'];
+    } else {
+        // Without Performance: Midterm Score & Final Score (atau End-of-Year Score di Semester 2)
+        $finalScoreTitle = ($this->d['semester'] == 2) ? 'End-of-Year Score' : 'Final Score';
+        if ($this->d['semester'] == 2 && in_array('Final Score', $existingTitles)) {
+            $finalScoreTitle = 'Final Score';
+        }
+        $fixed = ['Midterm Score', $finalScoreTitle];
+    }
+    // Catatan: Buzz Assignment (10%) TIDAK dibuat di sini (disediakan endpoint sinkronisasi terpisah oleh user).
+
+    // Buat item tetap jika belum ada di Buzz
+    foreach ($fixed as $f) {
+        if (in_array($f, $existingTitles)) continue;
+        $fId = strtolower(str_replace(' ', '-', $f)) . '-' . time();
+        $this->create_assignment_xml($token, $courseId, $fId, $f, $knowledgeFolderId);
+        $existingTitles[] = $f;
+    }
+
+    // Buat item KD jika belum ada di Buzz
     foreach ($kd_list as $kd) {
         if (in_array($kd['no_kd'], $existingTitles)) continue;
         
         $uId = 'kd-' . strtolower(str_replace('.', '-', $kd['no_kd'])) . '-' . time();
         $this->create_assignment_xml($token, $courseId, $uId, $kd['no_kd'], $knowledgeFolderId);
+        $existingTitles[] = $kd['no_kd'];
     }
 
     echo json_encode(['status' => 'sukses', 'data' => "Sinkronisasi XML Berhasil."]);
@@ -1414,15 +1541,19 @@ private function buzz_put_xml($token, $xml) {
                 }
             }else{
                 $cek = $this->db->query("SELECT id FROM t_nilai WHERE id_guru_mapel = '".$p['id_guru_mapel']."' AND id_mapel_kd = '".$p['id_mapel_kd']."' AND id_siswa = '".$p['id_siswa'][$i]."' AND jenis = '".$p['jenis']."' AND tasm = '".$this->d['tasm']."'")->num_rows();
-                //$queri[] = $this->db->last_query();
-                //exit;
                 if ($cek > 0) {
                     $jumlah_sudah ++;
                     $this->db->query("UPDATE t_nilai SET nilai = '$s' WHERE id_guru_mapel = '".$p['id_guru_mapel']."' AND id_mapel_kd = '".$p['id_mapel_kd']."' AND id_siswa = '".$p['id_siswa'][$i]."' AND jenis = '".$p['jenis']."'");
-                    //$queri[] = "update";
                 } else {
                     $this->db->query("INSERT INTO t_nilai (tasm,jenis, id_guru_mapel, id_mapel_kd, id_siswa, nilai) VALUES ('".$this->d['tasm']."', '".$p['jenis']."', '".$p['id_guru_mapel']."', '".$p['id_mapel_kd']."', '".$p['id_siswa'][$i]."', '".$s."')");
-                    //$queri[] = "add";
+                }
+                if ($p['jenis'] == 'p') {
+                    $cek_ket = $this->db->query("SELECT id FROM t_nilai_ket WHERE id_guru_mapel = '".$p['id_guru_mapel']."' AND id_mapel_kd = '".$p['id_mapel_kd']."' AND id_siswa = '".$p['id_siswa'][$i]."' AND jenis = 'p' AND tasm = '".$this->d['tasm']."'")->num_rows();
+                    if ($cek_ket > 0) {
+                        $this->db->query("UPDATE t_nilai_ket SET nilai = '$s' WHERE id_guru_mapel = '".$p['id_guru_mapel']."' AND id_mapel_kd = '".$p['id_mapel_kd']."' AND id_siswa = '".$p['id_siswa'][$i]."' AND jenis = 'p' AND tasm = '".$this->d['tasm']."'");
+                    } else {
+                        $this->db->query("INSERT INTO t_nilai_ket (tasm,jenis, id_guru_mapel, id_mapel_kd, id_siswa, nilai) VALUES ('".$this->d['tasm']."', 'p', '".$p['id_guru_mapel']."', '".$p['id_mapel_kd']."', '".$p['id_siswa'][$i]."', '".$s."')");
+                    }
                 }
             }
             $i++;
@@ -1457,6 +1588,7 @@ private function buzz_put_xml($token, $xml) {
         //echo $this->db->last_query();
         //exit;
         $this->d['id_guru_mapel'] = $id;
+        $this->d['kategori_sop'] = get_kategori_penilaian_mapel($this->d['detil_mp']['id_mapel']);
 
         $this->session->set_userdata("id_guru_mapel", $id);
 

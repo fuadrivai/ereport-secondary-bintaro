@@ -48,11 +48,17 @@
     <div class="col-md-12">
         <div class="card">
             <div class="header">
-                <h5 class="title"><?php if ($detil_mp['tingkat'] == '7' || $detil_mp['tingkat'] == '10') { ?>Sumatif
-                    <?php } else { ?> Knowledge
-                    <?php } ?> Score &raquo;
-                    <?= $detil_mp['nmmapel'] . " - " . $detil_mp['nmkelas']; ?>
-                </h5>
+                <?php 
+                $kategori_mp = $kategori_sop ?? get_kategori_penilaian_mapel($detil_mp['id_mapel']);
+                if ($kategori_mp === 'without_written') {
+                    $header_title = "Unit Tests & Alternative Assessment";
+                } elseif ($kategori_mp === 'with_performance') {
+                    $header_title = "Written Assessment (Summative)";
+                } else {
+                    $header_title = ($detil_mp['tingkat'] == '7' || $detil_mp['tingkat'] == '10') ? "Summative Assessment" : "Knowledge / Summative";
+                }
+                ?>
+                <h5 class="title"><?= $header_title; ?> &raquo; <?= $detil_mp['nmmapel'] . " - " . $detil_mp['nmkelas']; ?></h5>
             </div>
             <div class="content">
                 <p>
@@ -61,8 +67,19 @@
                 <ul class="list-group" id="list_kd">
                     <div id="list_kd_2" style="margin-bottom: 10px"></div>
 
-                    <li class="list-group-item" onclick="return view_kd(<?php echo $detil_mp['id_mapel'].", ".$detil_mp['id_kelas']; ?>,'t');"><a href="#"><i class="fa fa-chevron-right"></i>  Midterm Score</a></li>
-                    <li class="list-group-item" onclick="return view_kd(<?php echo $detil_mp['id_mapel'].", ".$detil_mp['id_kelas']; ?>,'a');"><a href="#"><i class="fa fa-chevron-right"></i>  Final Score</a></li>
+                    <?php 
+                    if ($kategori_mp === 'without_written') { 
+                    ?>
+                        <li class="list-group-item" onclick="return view_kd(<?php echo $detil_mp['id_mapel'].", ".$detil_mp['id_kelas']; ?>,'p');"><a href="#"><i class="fa fa-chevron-right"></i>  Alternative Assessment</a></li>
+                    <?php } else { 
+                        $final_title = ($semester == 2) ? "End-of-Year Score" : "Final Score";
+                    ?>
+                        <li class="list-group-item" onclick="return view_kd(<?php echo $detil_mp['id_mapel'].", ".$detil_mp['id_kelas']; ?>,'t');"><a href="#"><i class="fa fa-chevron-right"></i>  Midterm Score</a></li>
+                        <li class="list-group-item" onclick="return view_kd(<?php echo $detil_mp['id_mapel'].", ".$detil_mp['id_kelas']; ?>,'a');"><a href="#"><i class="fa fa-chevron-right"></i>  <?= $final_title; ?></a></li>
+                        <?php if ($kategori_mp === 'with_performance') { ?>
+                            <li class="list-group-item" onclick="return view_kd(<?php echo $detil_mp['id_mapel'].", ".$detil_mp['id_kelas']; ?>,'p');"><a href="#"><i class="fa fa-chevron-right"></i>  Practical Test Score</a></li>
+                        <?php } ?>
+                    <?php } ?>
                     <li class="list-group-item" onclick="return view_kd(<?php echo $detil_mp['id_mapel'].", ".$detil_mp['id_kelas']; ?>,'c');"><a href="#"><i class="fa fa-chevron-right"></i>  CATATAN DIKNAS</a></li>
                 </ul>
             </div>

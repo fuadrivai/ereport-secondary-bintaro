@@ -1031,6 +1031,7 @@ class N_keterampilan extends CI_Controller {
                                         INNER JOIN m_mapel b ON a.id_mapel = b.id 
                                         INNER JOIN m_kelas c ON a.id_kelas = c.id 
                                         WHERE a.id  = '$id'")->row_array();
+        $this->d['kategori_sop'] = get_kategori_penilaian_mapel($this->d['detil_mp']['id_mapel']);
         $this->d['list_kd'] = $this->db->query("SELECT * FROM t_mapel_kd 
                                     WHERE id_mapel = '".$this->d['detil_mp']['id_mapel']."'
                                     AND tingkat = '".$this->d['detil_mp']['tingkat']."'
@@ -1222,48 +1223,7 @@ class N_keterampilan extends CI_Controller {
         curl_close($ch);
     
         $result = json_decode($response, true);
-        
-    
-            $fixedAssignments = ['Midterm Score', 'Final Score' , 'Practical Test Score'];
-            foreach ($fixedAssignments as $index => $title) {
-                $itemId = strtolower(str_replace(' ', '-', $title)) . '-' . time();
-            
-                $payload = [
-                    "requests" => [
-                        "item" => [
-                            "entityid" => $courseId,
-                            "itemid" => $itemId,
-                            "data" => [
-                            "type" => [ "\$value" => "Assessment" ],
-                            "category" => [ "\$value" => 1 ],
-                            "completiontrigger" => [ "\$value" => 1 ],
-                            "gradeentry2" => [ "\$value" => 2 ],
-                            "gradeflags" => [ "\$value" => 0 ],
-                            "inputtable" => [ "\$value" => 0, "inherit" =>	true],
-                            "isproject" => [ "\$value" => false ],
-                            "masteryrestrictionitems" => [ "enabled" => false ],
-                            "sco" => [ "\$value" => false ],
-                            "visibility" => [ "\$value" => 0 ],
-                            "href" => [ "\$value" => 'Templates/Data/0677fdf9bee34c4191cb57e773fcd30c/index.html' ],
-                            "title" => [ "\$value" => $title ],
-                            "parent" => [ "\$value" => $skillFolderId ],
-                            "sequence" => [ "\$value" => 'b'], // 'a', 'b', 'c'...
-                            "gradable" => [ "\$value" => true ],
-                            "weight" => [ "\$value" => 100 ]
-                        ]
-                        ]
-                    ]
-                ];
-            
-                $ch = curl_init("https://api.agilixbuzz.com/cmd/putitems?_token={$token}");
-                curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-                curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($payload));
-                curl_setopt($ch, CURLOPT_HTTPHEADER, ['Content-Type: application/json']);
-                $response = curl_exec($ch);
-                curl_close($ch);
-            }    
     }
-
 
     $existingTitles = [];
 
@@ -1285,6 +1245,57 @@ class N_keterampilan extends CI_Controller {
                 $stack[] = $child;
             }
         }
+    }
+
+    // Tentukan fixed items berdasarkan kategori mapel SOP:
+    // Kategori with_performance: hanya 'Practical Test Score'
+    // Kategori without_performance & without_written: tidak membuat Practical Test Score di folder Skill
+    $kategori = get_kategori_penilaian_mapel($id_mapel);
+    $fixedAssignments = [];
+    if ($kategori === 'with_performance') {
+        $fixedAssignments = ['Practical Test Score'];
+    }
+
+    foreach ($fixedAssignments as $title) {
+        if (in_array($title, $existingTitles)) {
+            continue;
+        }
+        $itemId = strtolower(str_replace(' ', '-', $title)) . '-' . time();
+    
+        $payload = [
+            "requests" => [
+                "item" => [
+                    "entityid" => $courseId,
+                    "itemid" => $itemId,
+                    "data" => [
+                        "type" => [ "\$value" => "Assessment" ],
+                        "category" => [ "\$value" => 1 ],
+                        "completiontrigger" => [ "\$value" => 1 ],
+                        "gradeentry2" => [ "\$value" => 2 ],
+                        "gradeflags" => [ "\$value" => 0 ],
+                        "inputtable" => [ "\$value" => 0, "inherit" => true],
+                        "isproject" => [ "\$value" => false ],
+                        "masteryrestrictionitems" => [ "enabled" => false ],
+                        "sco" => [ "\$value" => false ],
+                        "visibility" => [ "\$value" => 0 ],
+                        "href" => [ "\$value" => 'Templates/Data/0677fdf9bee34c4191cb57e773fcd30c/index.html' ],
+                        "title" => [ "\$value" => $title ],
+                        "parent" => [ "\$value" => $skillFolderId ],
+                        "sequence" => [ "\$value" => 'b'],
+                        "gradable" => [ "\$value" => true ],
+                        "weight" => [ "\$value" => 100 ]
+                    ]
+                ]
+            ]
+        ];
+    
+        $ch = curl_init("https://api.agilixbuzz.com/cmd/putitems?_token={$token}");
+        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+        curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($payload));
+        curl_setopt($ch, CURLOPT_HTTPHEADER, ['Content-Type: application/json']);
+        $response = curl_exec($ch);
+        curl_close($ch);
+        $existingTitles[] = $title;
     }
 
     
@@ -1485,26 +1496,26 @@ public function import_from_agilix($bawa){
                         $this->db->query("
                         REPLACE INTO t_nilai_ket (id_guru_mapel, tasm, jenis, id_mapel_kd, id_siswa, nilai)
                         VALUES (?, ?, 't', ?, ?, ?)", [$id_guru_mapel, $tasm, $id_mapel, $id_siswa, $nilai]);
-                    } elseif ($title === 'Final Score') {
+                    } elseif ($title === 'Final Score' || $title === 'End-of-Year Score') {
                         $this->db->query("
                             REPLACE INTO t_nilai_ket (id_guru_mapel, tasm, jenis, id_mapel_kd, id_siswa, nilai)
                             VALUES (?, ?, 'a', ?, ?, ?)", [$id_guru_mapel, $tasm, $id_mapel, $id_siswa, $nilai]);
-                    } elseif($title === 'Practical Test Score'){
+                    } elseif ($title === 'Practical Test Score' || $title === 'Alternative Assessment') {
                         $this->db->query("
                             REPLACE INTO t_nilai_ket (id_guru_mapel, tasm, jenis, id_mapel_kd, id_siswa, nilai)
                             VALUES (?, ?, 'p', ?, ?, ?)", [$id_guru_mapel, $tasm, $id_mapel, $id_siswa, $nilai]);
                     } else {
                         // Match title to t_mapel_kd.no_kd
-                        $kdQuery = $this->db->query("SELECT id FROM t_mapel_kd WHERE no_kd = ? AND id_mapel = ? AND tingkat = ? AND semester = ?", [$title, $id_mapel, $tingkat, $semester]);
+                        $kdQuery = $this->db->query("SELECT id FROM t_mapel_kd WHERE no_kd = ? AND id_mapel = ? AND tingkat = ? AND semester = ? AND jenis = 'K'", [$title, $id_mapel, $tingkat, $semester]);
                         if ($kdQuery->num_rows() == 0) {
                             continue;
                         }
                         $id_mapel_kd = $kdQuery->row()->id;
                     
-                        // Insert score into t_nilai
+                        // Insert score into t_nilai_ket as jenis 'h'
                         $this->db->query("
                             REPLACE INTO t_nilai_ket (id_guru_mapel, tasm, jenis, id_mapel_kd, id_siswa, nilai)
-                            VALUES (?, ?, ?, ?, ?, ?)", [$id_guru_mapel, $tasm, $jenis, $id_mapel_kd, $id_siswa, $nilai]);
+                            VALUES (?, ?, 'h', ?, ?, ?)", [$id_guru_mapel, $tasm, $id_mapel_kd, $id_siswa, $nilai]);
                     }
 
                 }

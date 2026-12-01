@@ -118,7 +118,7 @@ class Cetak_raport_pts extends CI_Controller
                         FROM t_nilai a
                         INNER JOIN m_mapel c ON a.id_mapel_kd = c.id
                         WHERE 
-                        a.jenis= 't'
+                        a.jenis IN ('t', 'a', 'p', 'b', 'c')
                         AND a.id_siswa = $id_siswa
                         AND a.tasm = '" . $tasm . "'
         ")->result_array();
@@ -150,6 +150,10 @@ class Cetak_raport_pts extends CI_Controller
                 $array1[$idx]['t'] = $a2['nilai'];
             } else if ($a2['jenis'] == "a") {
                 $array1[$idx]['a'] = $a2['nilai'];
+            } else if ($a2['jenis'] == "p") {
+                $array1[$idx]['p'] = $a2['nilai'];
+            } else if ($a2['jenis'] == "b") {
+                $array1[$idx]['b'] = $a2['nilai'];
             } else if ($a2['jenis'] == "c") {
                 $array1[$idx]['c'] = $a2['catatan'];
             }
@@ -165,6 +169,10 @@ class Cetak_raport_pts extends CI_Controller
                 $array1[$idx]['t'] = $a2['nilai'];
             } else if ($a2['jenis'] == "a") {
                 $array1[$idx]['a'] = $a2['nilai'];
+            } else if ($a2['jenis'] == "p") {
+                $array1[$idx]['p'] = $a2['nilai'];
+            } else if ($a2['jenis'] == "b") {
+                $array1[$idx]['b'] = $a2['nilai'];
             } else if ($a2['jenis'] == "c") {
                 $array1[$idx]['c'] = $a2['catatan'];
             }
@@ -236,11 +244,25 @@ class Cetak_raport_pts extends CI_Controller
 
             $__tengah = empty($array1[$k]['t']) ? 0 : $array1[$k]['t'];
             $__akhir = empty($array1[$k]['a']) ? 0 : $array1[$k]['a'];
+            $__perf = empty($array1[$k]['p']) ? 0 : $array1[$k]['p'];
+            $__buzz = empty($array1[$k]['b']) ? 0 : $array1[$k]['b'];
 
-            $_np = round((((2 * ($jumlah_n_h / $jumlah_h)) + $__tengah) / 3), 0);
+            $components_np = [
+                'h' => $array1[$k]['h'] ?? [],
+                'b' => $__buzz,
+                't' => $__tengah,
+                'a' => $__akhir,
+                'p' => $__perf,
+            ];
+            $tingkat_siswa = $d['det_siswa']['tingkat'] ?? null;
+            $sem_aktif = (int)$d['semester'];
+            $_np = hitung_nilai_sop($components_np, $k, $sem_aktif, true, $tingkat_siswa);
+
+            $kategori_mp = get_kategori_penilaian_mapel($k);
+            $uts_display = ($kategori_mp === 'without_written') ? ($__perf > 0 ? $__perf : $__tengah) : $__tengah;
 
             $nilai_pengetahuan[$k]['nilai'] = number_format($_np);
-            $nilai_pengetahuan[$k]['uts'] = $__tengah;
+            $nilai_pengetahuan[$k]['uts'] = $uts_display;
             $nilai_pengetahuan[$k]['predikat'] = nilai_huruf($kkmx, $_np);
             if (($lang_mapel??"") == 'eng') {
                 $nilai_pengetahuan[$k]['desk'] = empty($array1[$k]['c']) ? 'You did ' . str_replace('; ', '. ', implode("; ", $txt_desk)) : $array1[$k]['c'];
@@ -267,7 +289,7 @@ class Cetak_raport_pts extends CI_Controller
                         FROM t_nilai a
                         INNER JOIN m_mapel c ON a.id_mapel_kd = c.id
                         WHERE 
-                        a.jenis= 't'
+                        a.jenis IN ('t', 'a', 'p', 'b', 'c')
                         AND a.id_siswa = $id_siswa
                         AND a.tasm = '" . $tasm . "'
         ")->result_array();
@@ -440,7 +462,10 @@ class Cetak_raport_pts extends CI_Controller
             $__akhir = empty($array2[$k]['a']) ? 0 : $array2[$k]['a'];
             $__praktik = empty($array2[$k]['p']) ? 0 : $array2[$k]['p'];
             $nilai_keterampilan[$k]['catatan'] = empty($array2[$k]['c']) ? '-' : $array2[$k]['c'];
-            $_nilai_keterampilan = round((((2 * ($jumlah_nilai / $jumlah_array_nilai)) + $__tengah) / 3), 0);
+            $_nilai_keterampilan = hitung_nilai_keterampilan_sop([
+                'h' => $array2[$k]['h'] ?? [],
+                'p' => $__praktik
+            ], $k);
 
             $nilai_keterampilan[$k]['nilai'] = number_format($_nilai_keterampilan);
             $nilai_keterampilan[$k]['predikat'] = nilai_huruf($kkmx, $_nilai_keterampilan);
@@ -1374,7 +1399,7 @@ class Cetak_raport_pts extends CI_Controller
                                 FROM t_nilai a
                                 INNER JOIN m_mapel c ON a.id_mapel_kd = c.id
                                 WHERE 
-                                a.jenis= 't'
+                                a.jenis IN ('t', 'a', 'p', 'b', 'c')
                                 AND a.id_siswa = $id_siswa
                                 AND a.tasm = '" . $tasm . "'
                 ")->result_array();
@@ -1407,6 +1432,10 @@ class Cetak_raport_pts extends CI_Controller
                 $array1[$idx]['t'] = $a2['nilai'];
             } else if ($a2['jenis'] == "a") {
                 $array1[$idx]['a'] = $a2['nilai'];
+            } else if ($a2['jenis'] == "p") {
+                $array1[$idx]['p'] = $a2['nilai'];
+            } else if ($a2['jenis'] == "b") {
+                $array1[$idx]['b'] = $a2['nilai'];
             } else if ($a2['jenis'] == "c") {
                 $array1[$idx]['c'] = $a2['catatan'];
             }
@@ -1422,6 +1451,10 @@ class Cetak_raport_pts extends CI_Controller
                 $array1[$idx]['t'] = $a2['nilai'];
             } else if ($a2['jenis'] == "a") {
                 $array1[$idx]['a'] = $a2['nilai'];
+            } else if ($a2['jenis'] == "p") {
+                $array1[$idx]['p'] = $a2['nilai'];
+            } else if ($a2['jenis'] == "b") {
+                $array1[$idx]['b'] = $a2['nilai'];
             } else if ($a2['jenis'] == "c") {
                 $array1[$idx]['c'] = $a2['catatan'];
             }
@@ -1493,9 +1526,24 @@ class Cetak_raport_pts extends CI_Controller
 
             $__tengah = empty($array1[$k]['t']) ? 0 : $array1[$k]['t'];
             $__akhir = empty($array1[$k]['a']) ? 0 : $array1[$k]['a'];
+            $__perf = empty($array1[$k]['p']) ? 0 : $array1[$k]['p'];
+            $__buzz = empty($array1[$k]['b']) ? 0 : $array1[$k]['b'];
 
-            $_np = round((((2 * ($jumlah_n_h / $jumlah_h)) + $__tengah) / 3), 0);
-            $nilai_pengetahuan[$k]['uts'] = $__tengah;
+            $components_np = [
+                'h' => $array1[$k]['h'] ?? [],
+                'b' => $__buzz,
+                't' => $__tengah,
+                'a' => $__akhir,
+                'p' => $__perf,
+            ];
+            $tingkat_siswa = $d['det_siswa']['tingkat'] ?? null;
+            $sem_aktif = (int)$d['semester'];
+            $_np = hitung_nilai_sop($components_np, $k, $sem_aktif, true, $tingkat_siswa);
+
+            $kategori_mp = get_kategori_penilaian_mapel($k);
+            $uts_display = ($kategori_mp === 'without_written') ? ($__perf > 0 ? $__perf : $__tengah) : $__tengah;
+
+            $nilai_pengetahuan[$k]['uts'] = $uts_display;
             $nilai_pengetahuan[$k]['nilai'] = number_format($_np);
             $nilai_pengetahuan[$k]['predikat'] = nilai_huruf($kkmx, $_np);
             if (($lang_mapel??"") == 'eng') {
@@ -1677,7 +1725,10 @@ class Cetak_raport_pts extends CI_Controller
             $__akhir = empty($array2[$k]['a']) ? 0 : $array2[$k]['a'];
             $__praktik = empty($array2[$k]['p']) ? 0 : $array2[$k]['p'];
             $nilai_keterampilan[$k]['catatan'] = empty($array2[$k]['c']) ? '-' : $array2[$k]['c'];
-            $_nilai_keterampilan = round((((2 * ($jumlah_nilai / $jumlah_array_nilai)) + $__tengah) / 3), 0);
+            $_nilai_keterampilan = hitung_nilai_keterampilan_sop([
+                'h' => $array2[$k]['h'] ?? [],
+                'p' => $__praktik
+            ], $k);
 
             $nilai_keterampilan[$k]['nilai'] = number_format($_nilai_keterampilan);
             $nilai_keterampilan[$k]['predikat'] = nilai_huruf($kkmx, $_nilai_keterampilan);
@@ -2572,9 +2623,10 @@ class Cetak_raport_pts extends CI_Controller
 
         require './aset/html2pdf/autoload.php';
 
-        $pdf = new Spipu\Html2Pdf\Html2Pdf('P', 'A4', 'en', true, 'UTF-8', array('7mm', '7mm', '10mm', '10mm'));
-        $pdf->encoding = 'UTF-8';
-        $pdf->WriteHTML($html);
+        $pdf = new Spipu\Html2Pdf\Html2Pdf('P', 'A4', 'en', false, 'UTF-8', array('7mm', '7mm', '10mm', '10mm'));
+        $str = utf8_decode($html);
+
+        $pdf->WriteHTML($str);
         $pdf->Output($d['det_siswa']['nama'] . '-' . $d['wali_kelas']['nmkelas'] . '-' . $tasm . '.pdf');
     }
 
@@ -2639,6 +2691,10 @@ class Cetak_raport_pts extends CI_Controller
                         $data_nilai['a'] = $a2['nilai'];
                     } else if ($a2['jenis'] == "t") {
                         $data_nilai['t'] = $a2['nilai'];
+                    } else if ($a2['jenis'] == "p") {
+                        $data_nilai['p'] = $a2['nilai'];
+                    } else if ($a2['jenis'] == "b") {
+                        $data_nilai['b'] = $a2['nilai'];
                     } else if ($a2['jenis'] == "c") {
                         $data_nilai['c'] = $a2['catatan'];
                     } else if ($a2['jenis'] == "h") {
@@ -2653,6 +2709,10 @@ class Cetak_raport_pts extends CI_Controller
                         $data_nilai['a'] = $a2['nilai'];
                     } else if ($a2['jenis'] == "t") {
                         $data_nilai['t'] = $a2['nilai'];
+                    } else if ($a2['jenis'] == "p") {
+                        $data_nilai['p'] = $a2['nilai'];
+                    } else if ($a2['jenis'] == "b") {
+                        $data_nilai['b'] = $a2['nilai'];
                     } else if ($a2['jenis'] == "c") {
                         $data_nilai['c'] = $a2['catatan'];
                     } else if ($a2['jenis'] == "h") {
@@ -2670,13 +2730,17 @@ class Cetak_raport_pts extends CI_Controller
         $ambil_np = get_nilai_utama($table, $id_siswa, $tasm);
         $array1 = $this->mapping_nilai($table, $id_siswa, $tasm);
         $nilai_pengetahuan = [];
+        $kkmx = 75;
+        $lang_mapel = 'eng';
         foreach ($ambil_np as $a2) {
-            $kkmx = $a2['subject_kkm'];
-            $lang_mapel = $a2['lang'];
+            $kkmx = $a2['subject_kkm'] ?? $a2['kkm'] ?? 75;
+            $lang_mapel = $a2['lang'] ?? 'eng';
         }
+
+        $tingkat_siswa = $this->db->query("SELECT tingkat FROM m_kelas WHERE id = ?", [$id_kelas])->row()->tingkat ?? null;
+        $sem_aktif = (int)substr($tasm, 4, 1);
+
         foreach ($array1 as $k) {
-            $guru_mapel = get_guru_mapel($k['id_mapel'], $id_kelas, $tasm);
-            $kkmx = $guru_mapel->subject_kkm;
 
             $jumlah_h = !empty($k['h']) ? sizeof($k['h']) : 0;
             $jumlah_n_h = 0;
@@ -2715,8 +2779,23 @@ class Cetak_raport_pts extends CI_Controller
             }
 
             $__tengah = empty($k['t']) ? 0 : $k['t'];
+            $__akhir = empty($k['a']) ? 0 : $k['a'];
+            $__perf = empty($k['p']) ? 0 : $k['p'];
+            $__buzz = empty($k['b']) ? 0 : $k['b'];
 
-            $_np = round((((2 * ($jumlah_n_h / $jumlah_h)) + $__tengah) / 3), 0);
+            $components_np = [
+                'h' => $k['h'] ?? [],
+                'b' => $__buzz,
+                't' => $__tengah,
+                'a' => $__akhir,
+                'p' => $__perf,
+            ];
+            $_np = hitung_nilai_sop($components_np, $k['id_mapel'], $sem_aktif, true, $tingkat_siswa);
+
+            $kategori_mp = get_kategori_penilaian_mapel($k['id_mapel']);
+            $uts_display = ($kategori_mp === 'without_written') ? ($__perf > 0 ? $__perf : $__tengah) : $__tengah;
+
+            $guru_mapel = get_guru_mapel($k['id_mapel'], $id_kelas, $tasm);
             $pengetahuan = [
                 'id_mapel' => $k['id_mapel'],
                 'nama_guru' => $guru_mapel->namaguru,
@@ -2724,7 +2803,7 @@ class Cetak_raport_pts extends CI_Controller
                 'mapel_diknas' => $k['mapel_diknas'],
                 'kelompok' => $k['kelompok'],
                 'kd_singkat' => $k['kd_singkat'],
-                'uts' => $__tengah,
+                'uts' => $uts_display,
                 'nilai' => number_format($_np),
                 'predikat' => nilai_huruf($kkmx, $_np),
                 'kkm' => $kkmx,
@@ -2769,6 +2848,8 @@ class Cetak_raport_pts extends CI_Controller
                         $data_nilai['c'] = $a2['catatan'];
                     } else if ($a2['jenis'] == "p") {
                         $data_nilai['p'] = $a2['nilai'];
+                    } else if ($a2['jenis'] == "b") {
+                        $data_nilai['b'] = $a2['nilai'];
                     } else if ($a2['jenis'] == "h") {
                         $data_nilai['h'][] = $a2['nilai'];
                     }
@@ -2785,6 +2866,8 @@ class Cetak_raport_pts extends CI_Controller
                         $data_nilai['c'] = $a2['catatan'];
                     } else if ($a2['jenis'] == "p") {
                         $data_nilai['p'] = $a2['nilai'];
+                    } else if ($a2['jenis'] == "b") {
+                        $data_nilai['b'] = $a2['nilai'];
                     } else if ($a2['jenis'] == "h") {
                         $data_nilai['h'][] = $a2['nilai'];
                     }
@@ -2798,16 +2881,15 @@ class Cetak_raport_pts extends CI_Controller
     function hitung_nilai_keterampilan($table, $id_siswa, $tasm, $id_kelas)
     {
         $ambil_np = get_nilai_utama('t_nilai', $id_siswa, $tasm);
+        $kkmx = 75;
+        $lang_mapel = 'eng';
         foreach ($ambil_np as $a2) {
-            $kkmx = $a2['subject_kkm'];
-            $lang_mapel = $a2['lang'];
+            $kkmx = $a2['subject_kkm'] ?? $a2['kkm'] ?? 75;
+            $lang_mapel = $a2['lang'] ?? 'eng';
         }
         $array2 = $this->mapping_nilai_keterampilan($table, $id_siswa, $tasm);
         $nilai_keterampilan = array();
         foreach ($array2 as $k) {
-            $guru_mapel = get_guru_mapel($k['id_mapel'], $id_kelas, $tasm);
-            $kkmx = $guru_mapel->subject_kkm;
-
             $jumlah_array_nilai = !empty($k['h']) ? sizeof($k['h']) : 0;
             $jumlah_nilai = 0;
 
@@ -2841,8 +2923,12 @@ class Cetak_raport_pts extends CI_Controller
             foreach ($desk as $r => $s) {
                 $txt_desk[] = $r . " " . implode(", ", $s);
             }
-            $__tengah = empty($k['t']) ? 0 : $k['t'];
-            $_nilai_keterampilan = round((((2 * ($jumlah_nilai / $jumlah_array_nilai)) + $__tengah) / 3), 0);
+            $__praktik = empty($k['p']) ? 0 : $k['p'];
+            $_nilai_keterampilan = hitung_nilai_keterampilan_sop([
+                'h' => $k['h'] ?? [],
+                'p' => $__praktik
+            ], $k['id_mapel']);
+            $guru_mapel = get_guru_mapel($k['id_mapel'], $id_kelas, $tasm);
             $keterampilan = [
                 'id_mapel' => $k['id_mapel'],
                 'nama_guru' => $guru_mapel->namaguru,
@@ -2911,11 +2997,11 @@ class Cetak_raport_pts extends CI_Controller
             "tgl_rapor" => $ta_active->tgl_raport,
             "jenis_rapor" => 1, // 1.mid, 2.final
             "tipe_rapor" => $r,
-            "catatan_ht" => $catatan_ht->catatan_mid??"",
-            "capaian_kl1" => $kl1->capaian_mid??"",
-            "catatan_kl1" => $kl1->catatan_mid??"",
-            "capaian_kl2" => $kl2->capaian_mid??"",
-            "catatan_kl2" => $kl2->catatan_mid??"",
+            "catatan_ht" => $catatan_ht->catatan_mid,
+            "capaian_kl1" => $kl1->capaian_mid,
+            "catatan_kl1" => $kl1->catatan_mid,
+            "capaian_kl2" => $kl2->capaian_mid,
+            "catatan_kl2" => $kl2->catatan_mid,
         ];
 
         $pengetahuan = $this->hitung_nilai_pengetahuan('t_nilai', $id_siswa, $tasm, $siswa->id_kelas);
@@ -3009,7 +3095,7 @@ class Cetak_raport_pts extends CI_Controller
             $pdf->writeHTML($html);
             
             if (file_exists($pdfPath)) {
-@unlink($pdfPath);
+                @unlink($pdfPath);
             }
             // Simpan PDF baru
             $pdf->output($pdfPath, 'F');
@@ -3047,7 +3133,7 @@ class Cetak_raport_pts extends CI_Controller
                 $pdf->setTestTdInOnePage(false);
                 $pdf->writeHTML($html);
                 if (file_exists($pdfPath)) {
-@unlink($pdfPath);
+                    @unlink($pdfPath);
                 }
                 $pdf->output($pdfPath, 'F');
             }
