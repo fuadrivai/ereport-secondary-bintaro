@@ -178,6 +178,7 @@ function generate_menu($level, $is_wali = false)
 					<li><a href="' . base_url() . 'set_mapel"><i class="pe-7s-display2"></i><p>Set Subject</p></a></li>
 					<li><a href="' . base_url() . 'set_walikelas"><i class="pe-7s-portfolio"></i><p>Set Homeroom Teacher</p></a></li>
 					<li><a href="' . base_url() . 'pengumuman"><i class="pe-7s-bell"></i><p>Announcements</p></a></li>
+					<li><a href="' . base_url() . 'stakeholder_survey"><i class="pe-7s-note2"></i><p>Stakeholder Survey</p></a></li>
 					<li class="dropdown">
                        <a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" aria-expanded="false"><i class="pe-7s-star"></i><p>CORE Program</p></a>
                         <ul class="dropdown-menu" role="menu" style="background-color: #1F77D0;">
