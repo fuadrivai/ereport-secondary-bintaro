@@ -63,6 +63,15 @@
         <?php endif; ?>
         <br>
       <?php endforeach; ?>
+      <?php if ($result['question']['question_type'] === 'RADIO' && !empty($result['comments'])): ?>
+        <h5>
+          <?= htmlspecialchars($result['question']['comment_prompt']); ?>
+          <?php if (!empty($result['question']['comment_prompt_indonesian'])): ?>
+            <br><small><em><?= htmlspecialchars($result['question']['comment_prompt_indonesian']); ?></em></small>
+          <?php endif; ?>
+        </h5>
+        <ul><?php foreach ($result['comments'] as $comment): ?><li><?= nl2br(htmlspecialchars($comment, ENT_QUOTES, 'UTF-8')); ?></li><?php endforeach; ?></ul>
+      <?php endif; ?>
     <?php else: ?>
       <ul><?php foreach ($result['summary'] as $answer): ?><li><?= nl2br(htmlspecialchars($answer)); ?></li><?php endforeach; ?></ul>
     <?php endif; ?>

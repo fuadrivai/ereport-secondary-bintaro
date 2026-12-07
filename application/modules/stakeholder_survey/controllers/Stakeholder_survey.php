@@ -348,7 +348,17 @@ class Stakeholder_survey extends CI_Controller
         $sort_order = $raw_sort_order !== null && $raw_sort_order !== '' ? (int) $raw_sort_order : 0;
         $comment_prompt = '';
         $comment_prompt_indonesian = '';
-        if ($type === 'RATING_MATRIX') {
+        $raw_has_followup = $this->input->post('has_followup');
+        $raw_comment_required = $this->input->post('comment_required');
+        if (
+            ($raw_has_followup !== null && (!is_scalar($raw_has_followup) || !in_array($raw_has_followup, array('Y', 'N'), true)))
+            || ($raw_comment_required !== null && (!is_scalar($raw_comment_required) || !in_array($raw_comment_required, array('Y', 'N'), true)))
+        ) {
+            j(array('status' => 'failed', 'data' => 'Follow-up settings must use valid values.'));
+            return;
+        }
+        $has_radio_followup = $type === 'RADIO' && $raw_has_followup === 'Y';
+        if ($type === 'RATING_MATRIX' || $has_radio_followup) {
             $raw_comment_prompt = $this->input->post('comment_prompt');
             $raw_comment_prompt_indonesian = $this->input->post('comment_prompt_indonesian');
             if (
@@ -356,7 +366,7 @@ class Stakeholder_survey extends CI_Controller
                 || trim((string) $raw_comment_prompt) === ''
                 || ($raw_comment_prompt_indonesian !== null && !is_scalar($raw_comment_prompt_indonesian))
             ) {
-                j(array('status' => 'failed', 'data' => 'Enter the matrix comment prompt in English.'));
+                j(array('status' => 'failed', 'data' => 'Enter the follow-up prompt in English.'));
                 return;
             }
             $comment_prompt = trim((string) $raw_comment_prompt);
@@ -615,11 +625,12 @@ class Stakeholder_survey extends CI_Controller
             'survey_id' => $survey_id,
             'question' => $question_text,
             'question_indonesian' => $question_indonesian !== '' ? $question_indonesian : null,
-            'comment_prompt' => $type === 'RATING_MATRIX' ? $comment_prompt : null,
-            'comment_prompt_indonesian' => $type === 'RATING_MATRIX' && $comment_prompt_indonesian !== '' ? $comment_prompt_indonesian : null,
+            'comment_prompt' => ($type === 'RATING_MATRIX' || $has_radio_followup) ? $comment_prompt : null,
+            'comment_prompt_indonesian' => ($type === 'RATING_MATRIX' || $has_radio_followup) && $comment_prompt_indonesian !== '' ? $comment_prompt_indonesian : null,
+            'comment_required' => $has_radio_followup && $raw_comment_required === 'Y' ? 'Y' : 'N',
             'question_type' => $type,
             'is_required' => $this->input->post('is_required') === 'Y' ? 'Y' : 'N',
-            'max_length' => in_array($type, array('ESSAY', 'RATING_MATRIX'), true) ? $max_length : null,
+            'max_length' => in_array($type, array('ESSAY', 'RATING_MATRIX'), true) || $has_radio_followup ? $max_length : null,
             'min_choices' => $type === 'CHECKBOX' ? $min_choices : null,
             'max_choices' => $type === 'CHECKBOX' ? $max_choices : null,
             'is_ranked' => $type === 'CHECKBOX' ? $is_ranked : 'N',
@@ -892,6 +903,14 @@ class Stakeholder_survey extends CI_Controller
                         'rank_counts' => $rank_counts
                     );
                 }
+                if ($question['question_type'] === 'RADIO' && !empty($question['comment_prompt'])) {
+                    $row['comments'] = array();
+                    foreach ($answers as $answer) {
+                        if (isset($answer['comment']) && trim((string) $answer['comment']) !== '') {
+                            $row['comments'][] = $answer['comment'];
+                        }
+                    }
+                }
             } else {
                 $row['summary'] = array_column($answers, 'answer');
             }
@@ -1107,7 +1126,7 @@ class Stakeholder_survey extends CI_Controller
 
         $answers_by_question = array();
         foreach ($answer_rows as $answer_row) {
-            $answers_by_question[(int) $answer_row['question_id']] = $answer_row['answer'];
+            $answers_by_question[(int) $answer_row['question_id']] = $answer_row;
         }
         $matrix_by_item = array();
         foreach ($matrix_rows as $matrix_row) {
@@ -1118,7 +1137,7 @@ class Stakeholder_survey extends CI_Controller
         foreach ($visible_questions as $question) {
             $question_id = (int) $question['id'];
             $raw_answer = isset($answers_by_question[$question_id])
-                ? (string) $answers_by_question[$question_id]
+                ? (string) $answers_by_question[$question_id]['answer']
                 : '';
             $display_answers = array();
 
@@ -1240,6 +1259,16 @@ class Stakeholder_survey extends CI_Controller
                     'label_indonesian' => '',
                     'value' => !empty($selected_labels) ? implode(', ', $selected_labels) : 'Not answered'
                 );
+                if ($question['question_type'] === 'RADIO' && !empty($question['comment_prompt'])) {
+                    $comment = isset($answers_by_question[$question_id]['comment'])
+                        ? trim((string) $answers_by_question[$question_id]['comment'])
+                        : '';
+                    $display_answers[] = array(
+                        'label' => $question['comment_prompt'],
+                        'label_indonesian' => $question['comment_prompt_indonesian'],
+                        'value' => $comment !== '' ? $comment : 'Not answered'
+                    );
+                }
             } else {
                 $display_answers[] = array(
                     'label' => 'Answer',
@@ -1303,7 +1332,10 @@ class Stakeholder_survey extends CI_Controller
                         . (!empty($item['item_label_indonesian']) ? ' / ' . $item['item_label_indonesian'] : '');
                 }
             } else {
-                $question_headers[] = $question_title;
+                $question_headers[] = $question['question_type'] === 'RADIO' && !empty($question['comment_prompt'])
+                    ? $question_title . ' / ' . $question['comment_prompt']
+                        . (!empty($question['comment_prompt_indonesian']) ? ' / ' . $question['comment_prompt_indonesian'] : '')
+                    : $question_title;
             }
         }
         $headers = array_merge(array('Student', 'Class', 'Academic Year', 'Submitted At'), $question_headers, $matrix_item_headers);
@@ -1353,6 +1385,13 @@ class Stakeholder_survey extends CI_Controller
                     $answer_text = $option
                         ? $option['option_label'] . (!empty($option['option_label_indonesian']) ? ' / ' . $option['option_label_indonesian'] : '')
                         : $answer_text;
+                    if (!empty($question['comment_prompt']) && !empty($answer['comment'])) {
+                        $comment_label = $question['comment_prompt']
+                            . (!empty($question['comment_prompt_indonesian'])
+                                ? ' / ' . $question['comment_prompt_indonesian']
+                                : '');
+                        $answer_text .= "\n" . $comment_label . ': ' . $answer['comment'];
+                    }
                 } elseif ($answer && $question['question_type'] === 'RATING') {
                     $rating = (int) $answer_text;
                     $option = $this->db
@@ -1467,10 +1506,14 @@ class Stakeholder_survey extends CI_Controller
         $this->d['old_matrix_answers'] = is_array($old_matrix_answers)
             ? $old_matrix_answers
             : $this->survey->get_old_matrix_answers($survey_id, $student_id);
+        $old_comments = $this->session->flashdata('survey_comments');
+        $this->d['old_comments'] = is_array($old_comments)
+            ? $old_comments
+            : $this->survey->get_old_comments($survey_id, $student_id);
         $this->load->view('parent/form', $this->d);
     }
 
-    private function build_answer_review($questions, $answers, $matrix_answers)
+    private function build_answer_review($questions, $answers, $matrix_answers, $comments)
     {
         $review = array();
 
@@ -1589,6 +1632,16 @@ class Stakeholder_survey extends CI_Controller
                     'label_indonesian' => '',
                     'value' => !empty($selected_labels) ? implode(', ', $selected_labels) : 'Not answered'
                 );
+                if ($question['question_type'] === 'RADIO' && !empty($question['comment_prompt'])) {
+                    $comment = isset($comments[$question_id]) && is_scalar($comments[$question_id])
+                        ? trim((string) $comments[$question_id])
+                        : '';
+                    $entry['answers'][] = array(
+                        'label' => $question['comment_prompt'],
+                        'label_indonesian' => $question['comment_prompt_indonesian'],
+                        'value' => $comment !== '' ? $comment : 'Not answered'
+                    );
+                }
             } else {
                 $value = is_scalar($raw_answer) ? trim((string) $raw_answer) : '';
                 $entry['answers'][] = array(
@@ -1631,16 +1684,19 @@ class Stakeholder_survey extends CI_Controller
 
         $answers = $this->input->post('answers');
         $matrix_answers = $this->input->post('matrix_answers');
+        $comments = $this->input->post('comments');
         $answers = is_array($answers) ? $answers : array();
         $matrix_answers = is_array($matrix_answers) ? $matrix_answers : array();
+        $comments = is_array($comments) ? $comments : array();
         $class_id = $this->survey->get_student_class_id($student_id, $tahun['tahun']);
         $questions = $this->survey->get_applicable_questions($survey_id, $class_id);
         $parent_id = (int) $this->session->userdata($this->sespre . 'id');
-        $validation = $this->survey->save_submission($survey_id, $parent_id, $student_id, $answers, $matrix_answers, true);
+        $validation = $this->survey->save_submission($survey_id, $parent_id, $student_id, $answers, $matrix_answers, true, $comments);
         if (!$validation['ok']) {
             $this->session->set_flashdata('survey_error', $validation['error']);
             $this->session->set_flashdata('survey_answers', $answers);
             $this->session->set_flashdata('survey_matrix_answers', $matrix_answers);
+            $this->session->set_flashdata('survey_comments', $comments);
             redirect('stakeholder_survey/form/' . $survey_id . '/' . $survey['report_type'] . '/' . $student_id);
             return;
         }
@@ -1655,14 +1711,15 @@ class Stakeholder_survey extends CI_Controller
         $this->d['student_class'] = $student_class ? $student_class['nama'] : '';
         $this->d['questions'] = $questions;
         $this->d['report_type'] = $survey['report_type'];
-        $this->d['answer_review'] = $this->build_answer_review($questions, $answers, $matrix_answers);
+        $this->d['answer_review'] = $this->build_answer_review($questions, $answers, $matrix_answers, $comments);
         $this->d['answers'] = $answers;
         $this->d['matrix_answers'] = $matrix_answers;
+        $this->d['comments'] = $comments;
         $this->session->set_userdata('stakeholder_survey_review', array(
             'survey_id' => $survey_id,
             'student_id' => $student_id,
             'survey_hash' => $this->review_hash($survey),
-            'answers_hash' => $this->review_hash(array($answers, $matrix_answers)),
+            'answers_hash' => $this->review_hash(array($answers, $matrix_answers, $comments)),
             'questions_hash' => $this->review_hash($questions)
         ));
         $this->load->view('parent/confirm', $this->d);
@@ -1689,9 +1746,11 @@ class Stakeholder_survey extends CI_Controller
 
         $answers = $this->input->post('answers');
         $matrix_answers = $this->input->post('matrix_answers');
+        $comments = $this->input->post('comments');
         $this->session->unset_userdata('stakeholder_survey_review');
         $this->session->set_flashdata('survey_answers', is_array($answers) ? $answers : array());
         $this->session->set_flashdata('survey_matrix_answers', is_array($matrix_answers) ? $matrix_answers : array());
+        $this->session->set_flashdata('survey_comments', is_array($comments) ? $comments : array());
         redirect('stakeholder_survey/form/' . $survey_id . '/' . $survey['report_type'] . '/' . $student_id);
     }
 
@@ -1716,8 +1775,10 @@ class Stakeholder_survey extends CI_Controller
 
         $answers = $this->input->post('answers');
         $matrix_answers = $this->input->post('matrix_answers');
+        $comments = $this->input->post('comments');
         $answers = is_array($answers) ? $answers : array();
         $matrix_answers = is_array($matrix_answers) ? $matrix_answers : array();
+        $comments = is_array($comments) ? $comments : array();
         $review = $this->session->userdata('stakeholder_survey_review');
         $tahun = $this->db->where('id', (int) $survey['tahun_id'])->get('tahun')->row_array();
         $class_id = $tahun ? $this->survey->get_student_class_id($student_id, $tahun['tahun']) : null;
@@ -1728,24 +1789,26 @@ class Stakeholder_survey extends CI_Controller
             || (int) $review['survey_id'] !== $survey_id
             || (int) $review['student_id'] !== $student_id
             || !hash_equals((string) $review['survey_hash'], $this->review_hash($survey))
-            || !hash_equals((string) $review['answers_hash'], $this->review_hash(array($answers, $matrix_answers)))
+            || !hash_equals((string) $review['answers_hash'], $this->review_hash(array($answers, $matrix_answers, $comments)))
             || !hash_equals((string) $review['questions_hash'], $this->review_hash($questions))
         ) {
             $this->session->unset_userdata('stakeholder_survey_review');
             $this->session->set_flashdata('survey_error', 'The survey changed or the review expired. Please review your answers again.');
             $this->session->set_flashdata('survey_answers', $answers);
             $this->session->set_flashdata('survey_matrix_answers', $matrix_answers);
+            $this->session->set_flashdata('survey_comments', $comments);
             redirect('stakeholder_survey/form/' . $survey_id . '/' . $survey['report_type'] . '/' . $student_id);
             return;
         }
 
         $parent_id = (int) $this->session->userdata($this->sespre . 'id');
-        $result = $this->survey->save_submission($survey_id, $parent_id, $student_id, $answers, $matrix_answers);
+        $result = $this->survey->save_submission($survey_id, $parent_id, $student_id, $answers, $matrix_answers, false, $comments);
 
         if (!$result['ok']) {
             $this->session->set_flashdata('survey_error', $result['error']);
             $this->session->set_flashdata('survey_answers', $answers);
             $this->session->set_flashdata('survey_matrix_answers', $matrix_answers);
+            $this->session->set_flashdata('survey_comments', $comments);
             redirect('stakeholder_survey/form/' . $survey_id . '/' . $survey['report_type'] . '/' . $student_id);
             return;
         }

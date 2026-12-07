@@ -342,12 +342,19 @@
               <small class="help-block">When the question is Required, every subquestion needs a rating from 1 to 4.</small>
             </div>
           </div>
-          <div class="form-group" id="matrix_comment_prompt">
-            <label class="col-sm-3">Comment prompt</label>
+          <div class="form-group" id="radio_followup_setting">
+            <label class="col-sm-3">Radio follow-up</label>
             <div class="col-sm-9">
-              <textarea name="comment_prompt" id="comment_prompt" class="form-control" placeholder="Comment question in English"></textarea>
-              <textarea name="comment_prompt_indonesian" id="comment_prompt_indonesian" class="form-control" style="margin-top:6px;" placeholder="Pertanyaan komentar dalam Bahasa Indonesia"></textarea>
-              <small class="help-block">The comment is optional for respondents.</small>
+              <label><input type="checkbox" name="has_followup" id="has_followup" value="Y"> Add an essay follow-up</label>
+              <label style="margin-left:12px;"><input type="checkbox" name="comment_required" id="comment_required" value="Y"> Require the essay answer</label>
+            </div>
+          </div>
+          <div class="form-group" id="comment_prompt_fields">
+            <label class="col-sm-3">Follow-up prompt</label>
+            <div class="col-sm-9">
+              <textarea name="comment_prompt" id="comment_prompt" class="form-control" placeholder="Follow-up question in English"></textarea>
+              <textarea name="comment_prompt_indonesian" id="comment_prompt_indonesian" class="form-control" style="margin-top:6px;" placeholder="Pertanyaan lanjutan dalam Bahasa Indonesia"></textarea>
+              <small class="help-block" id="followup_help">The follow-up answer is optional for respondents.</small>
             </div>
           </div>
           <div class="form-group"><label class="col-sm-3">Target Classes</label>
@@ -513,14 +520,20 @@
     $('#rating_labels').toggle(type === 'RATING' || isRatingMatrix);
     $('#rating_scale_field').toggle(type === 'RATING');
     $('#matrix_items').toggle(isRatingMatrix);
-    $('#essay_limit').toggle(type === 'ESSAY' || isRatingMatrix);
-    $('#essay_limit_label').text(isRatingMatrix ? 'Max Comment Characters' : 'Max Characters');
     $('#checkbox_limits').toggle(type === 'CHECKBOX');
     $('#checkbox_ranked').toggle(type === 'CHECKBOX');
     if (type !== 'CHECKBOX') {
       $('#is_ranked').prop('checked', false);
     }
-    $('#matrix_comment_prompt').toggle(isRatingMatrix);
+    var hasRadioFollowup = type === 'RADIO' && $('#has_followup').is(':checked');
+    $('#radio_followup_setting').toggle(type === 'RADIO');
+    $('#comment_prompt_fields').toggle(isRatingMatrix || hasRadioFollowup);
+    $('#comment_required').closest('label').toggle(hasRadioFollowup);
+    $('#followup_help').text(isRatingMatrix ? 'The comment is optional for respondents.' :
+      ($('#comment_required').is(':checked') ? 'The essay answer is required.' : 'The essay answer is optional.'));
+    $('#essay_limit').toggle(type === 'ESSAY' || isRatingMatrix || hasRadioFollowup);
+    $('#essay_limit_label').text(isRatingMatrix ? 'Max Comment Characters' :
+      (hasRadioFollowup ? 'Max Follow-up Characters' : 'Max Characters'));
   }
 
   function updateRatingLabelFields(labels, labelsIndonesian) {
@@ -554,6 +567,8 @@
     $('#question_text_indonesian').val(question.question_indonesian || '');
     $('#comment_prompt').val(question.comment_prompt || '');
     $('#comment_prompt_indonesian').val(question.comment_prompt_indonesian || '');
+    $('#has_followup').prop('checked', question.question_type === 'RADIO' && !!question.comment_prompt);
+    $('#comment_required').prop('checked', question.comment_required === 'Y');
     $('#question_type').val(question.question_type);
     $('#sort_order').val(question.sort_order);
     $('input[name="is_required"]').prop('checked', question.is_required === 'Y');
@@ -611,6 +626,7 @@
   $(function () {
     $('#question_modal').appendTo('body');
     $('#question_type').on('change', updateQuestionTypeFields);
+    $('#has_followup, #comment_required').on('change', updateQuestionTypeFields);
     $('#rating_scale').on('change', function () {
       updateRatingLabelFields();
     });
