@@ -163,6 +163,7 @@
 
         public function cetak($id_siswa, $tasm)
         {
+            release_session_lock();
             ob_start();
             $d = array();
             ini_set('display_errors', 0);
@@ -1260,6 +1261,7 @@
         }
         public function cetak_sd($id_siswa, $tasm)
         {
+            release_session_lock();
             ob_start();
             $d = array();
 
@@ -2038,6 +2040,7 @@
         }
         public function cetak_projek($id_siswa, $tasm)
         {
+            release_session_lock();
             ob_start();
             $d = array();
             ini_set('display_errors', 0);
@@ -2307,6 +2310,7 @@
         }
         public function cetak_tahfiz($id_siswa, $tasm)
         {
+            release_session_lock();
             ob_start();
             error_reporting(E_ERROR | E_PARSE); // Report only errors and parse errors, but not warnings
             $d = array();
@@ -2611,6 +2615,7 @@
         }
         public function cetak_mh($id_siswa, $tasm)
         {
+            release_session_lock();
             ob_start();
             $d = array();
 
@@ -4166,6 +4171,7 @@
         public function index()
         {
 
+            release_session_lock();
             $wali = $this->session->userdata($this->sespre . "walikelas");
 
             $this->d['siswa_kelas'] = $this->db->query("SELECT 
@@ -4656,12 +4662,14 @@
 
         public function kunci_rapor($id_siswa, $tasm)
         {
+            release_session_lock();
             $this->_do_kunci_rapor($id_siswa, $tasm);
             redirect('cetak_raport');
         }
 
         public function bulk_kunci_rapor($id_kelas, $tasm)
         {
+            release_session_lock();
             set_time_limit(0);
             $ta = substr($tasm, 0, 4);
 
@@ -4677,6 +4685,7 @@
         }
         
         public function regenerate ($id_siswa, $tasm){
+            release_session_lock();
             $tahun = substr($tasm, 0, 4);
             $semester = substr($tasm, -1);
             $rapor = $this->db->query("SELECT * FROM t_rapor WHERE id_siswa = $id_siswa and tahun = $tahun and semester =$semester and jenis_rapor = 2")->row();
@@ -4744,7 +4753,7 @@
         
         private function view_pdf($id_siswa, $tasm,$type)
         {
-        
+            release_session_lock();
             $tahun = substr($tasm, 0, 4);
             $semester = substr($tasm, -1);
             $rapor = $this->db->query("SELECT * FROM t_rapor WHERE id_siswa = $id_siswa and tahun = $tahun and semester =$semester and jenis_rapor=2")->row();

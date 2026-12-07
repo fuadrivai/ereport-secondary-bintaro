@@ -1266,3 +1266,14 @@ function get_live_ledger_scores_siswa($id_siswa, $tasm, $is_pts = false, $tingka
 		'nk' => $scores_k
 	];
 }
+if (!function_exists('release_session_lock')) {
+	/**
+	 * Release PHP file session lock early for long-running or parallel requests.
+	 */
+	function release_session_lock()
+	{
+		if (session_status() === PHP_SESSION_ACTIVE) {
+			session_write_close();
+		}
+	}
+}
