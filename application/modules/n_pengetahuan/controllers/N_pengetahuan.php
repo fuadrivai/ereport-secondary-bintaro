@@ -1005,14 +1005,7 @@ public function import_from_agilix($bawa){
         }
 
         // Hitung & simpan agregasi Buzz Assignment (jenis = 'b', bobot 10%)
-        $avgBuzz = $this->db->query("SELECT ROUND(AVG(nilai)) as avg_val 
-                                     FROM t_nilai_buzz_detail 
-                                     WHERE id_guru_mapel = ? AND id_siswa = ? AND tasm = ?", 
-                                     [$id_guru_mapel, $id_siswa, $tasm])->row();
-        if ($avgBuzz && $avgBuzz->avg_val !== null) {
-            $this->db->query("REPLACE INTO t_nilai (id_guru_mapel, tasm, jenis, id_mapel_kd, id_siswa, nilai)
-                              VALUES (?, ?, 'b', ?, ?, ?)", [$id_guru_mapel, $tasm, $id_mapel, $id_siswa, $avgBuzz->avg_val]);
-        }
+        $this->update_buzz_average($id_guru_mapel, $id_mapel, $id_siswa, $tasm);
     }
 
     echo json_encode([
@@ -1143,20 +1136,30 @@ private function save_score_from_xml($title, $mp, $siswa_id, $nilai, $itemId = n
                                   VALUES (?, ?, ?, ?, ?, ?)", 
                                   [$mp['id'], $siswa_id, $tasm, $itemId, $title, $scoreNormalized]);
 
-                // 2. Hitung rata-rata terbaru dari t_nilai_buzz_detail untuk siswa & mapel ini
-                $avgBuzz = $this->db->query("SELECT ROUND(AVG(nilai)) as avg_val 
-                                             FROM t_nilai_buzz_detail 
-                                             WHERE id_guru_mapel = ? AND id_siswa = ? AND tasm = ?", 
-                                             [$mp['id'], $siswa_id, $tasm])->row();
-
-                // 3. Update nilai agregasi Buzz Assignment (jenis = 'b') ke t_nilai
-                if ($avgBuzz && $avgBuzz->avg_val !== null) {
-                    $this->db->query("REPLACE INTO t_nilai (id_guru_mapel, tasm, jenis, id_mapel_kd, id_siswa, nilai) 
-                                      VALUES (?, ?, 'b', ?, ?, ?)", 
-                                      [$mp['id'], $tasm, $mp['id_mapel'], $siswa_id, $avgBuzz->avg_val]);
-                }
+                // 2. Hitung rata-rata terbaru & update nilai agregasi Buzz Assignment (jenis = 'b') ke t_nilai
+                $this->update_buzz_average($mp['id'], $mp['id_mapel'], $siswa_id, $tasm);
             }
         }
+    }
+}
+
+/**
+ * Hitung ulang dan simpan rata-rata Buzz Assignment (jenis = 'b') ke t_nilai.
+ * Topik Buzz dengan nilai 0 tidak dimasukkan ke dalam perhitungan rata-rata.
+ */
+private function update_buzz_average($id_guru_mapel, $id_mapel, $id_siswa, $tasm) {
+    $avgBuzz = $this->db->query("SELECT ROUND(AVG(nilai)) as avg_val 
+                                 FROM t_nilai_buzz_detail 
+                                 WHERE id_guru_mapel = ? AND id_siswa = ? AND tasm = ? AND nilai > 0", 
+                                 [$id_guru_mapel, $id_siswa, $tasm])->row();
+    if ($avgBuzz && $avgBuzz->avg_val !== null) {
+        $this->db->query("REPLACE INTO t_nilai (id_guru_mapel, tasm, jenis, id_mapel_kd, id_siswa, nilai) 
+                          VALUES (?, ?, 'b', ?, ?, ?)", 
+                          [$id_guru_mapel, $tasm, $id_mapel, $id_siswa, $avgBuzz->avg_val]);
+    } else {
+        $this->db->query("DELETE FROM t_nilai 
+                          WHERE id_guru_mapel = ? AND tasm = ? AND jenis = 'b' AND id_mapel_kd = ? AND id_siswa = ?", 
+                          [$id_guru_mapel, $tasm, $id_mapel, $id_siswa]);
     }
 }
   
