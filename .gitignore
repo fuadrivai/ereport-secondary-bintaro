@@ -9,7 +9,7 @@ yarn-error.log
 /.idea
 /.vscode
 
-/application/cache/buzz_token.json
+/application/cache
 /application/cache/student_completable_cache.json
 /application/config/config.php
 /application/config/database.php
