@@ -15,9 +15,10 @@
 
                 <table class="table table-hover table-striped" id="datatabel" style="width: 100%">
                     <thead>
-                        <td width="10%">No</td>
-                        <td width="20%">Nama Kelas</td>
-                        <td width="50%">Nama Guru</td>
+                        <td width="8%">No</td>
+                        <td width="22%">Nama Kelas</td>
+                        <td width="30%">Nama Guru</td>
+                        <td width="20%">Username Guru</td>
                         <td width="20%">Aksi</td>
                     </thead>
 

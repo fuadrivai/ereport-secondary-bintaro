@@ -345,9 +345,8 @@
                 $prefix = $this->config->item('session_name_prefix');
                 
                 $walikelas = $this->session->userdata($prefix."walikelas");
-                if (isset($walikelas)){
-                    echo generate_menu($admlevel,$walikelas['is_wali']);  
-                }
+                $is_wali = is_array($walikelas) && !empty($walikelas['is_wali']);
+                echo generate_menu($admlevel, $is_wali);
                 
                 ?>
             </ul>
