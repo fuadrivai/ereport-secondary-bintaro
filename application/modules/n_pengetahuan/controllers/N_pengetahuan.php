@@ -915,6 +915,7 @@ public function import_from_agilix($bawa){
         $finalScore = null;
         $alternativeScore = null;
         $practicalScore = null;
+        $validBuzzItemIds = [];
 
         // Ambil Nilai per Item
         if (isset($enrollment->grades->items->item)) {
@@ -970,6 +971,9 @@ public function import_from_agilix($bawa){
                         $this->db->query("REPLACE INTO t_nilai_buzz_detail (id_guru_mapel, id_siswa, tasm, item_id, item_title, nilai)
                                           VALUES (?, ?, ?, ?, ?, ?)", 
                                           [$id_guru_mapel, $id_siswa, $tasm, $itemId, $title, $scoreNormalized]);
+                        if ($itemId !== '') {
+                            $validBuzzItemIds[] = $itemId;
+                        }
                         $successCount++;
                     }
                 }
@@ -1004,7 +1008,17 @@ public function import_from_agilix($bawa){
             }
         }
 
-        // Hitung & simpan agregasi Buzz Assignment (jenis = 'b', bobot 10%)
+        // Hapus detail Buzz Assignment yang sudah tidak muncul/tidak ada di gradebook Buzz
+        $validBuzzItemIds = array_values(array_unique($validBuzzItemIds));
+        $this->db->where('id_guru_mapel', $id_guru_mapel)
+                 ->where('id_siswa', $id_siswa)
+                 ->where('tasm', $tasm);
+        if (!empty($validBuzzItemIds)) {
+            $this->db->where_not_in('item_id', $validBuzzItemIds);
+        }
+        $this->db->delete('t_nilai_buzz_detail');
+
+        // Hitung & simpan agregasi Buzz Assignment (jenis = 'b', bobot 10%; nilai 0 tidak dihitung)
         $this->update_buzz_average($id_guru_mapel, $id_mapel, $id_siswa, $tasm);
     }
 
