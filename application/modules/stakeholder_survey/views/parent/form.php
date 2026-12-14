@@ -631,6 +631,12 @@ $old_answers = is_array($old_answers) ? $old_answers : array();
       font-size: 12px;
     }
 
+    .draft-status {
+      margin: 12px 0;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
     .submit-row {
       display: flex;
       align-items: center;
@@ -806,6 +812,7 @@ $old_answers = is_array($old_answers) ? $old_answers : array();
       <?php if (!empty($survey_error)): ?>
       <div class="alert" role="alert"><?= $escape($survey_error); ?></div>
       <?php endif; ?>
+      <p class="draft-status" id="draft-status" role="status">Automatic draft saving requires JavaScript. Drafts are kept only in this browser tab.</p>
 
       <form id="survey-form" method="post"
         action="<?= base_url('stakeholder_survey/submit/' . (int) $survey['id']); ?>">
@@ -1088,6 +1095,92 @@ $old_answers = is_array($old_answers) ? $old_answers : array();
       var questions = document.querySelectorAll('[data-question]');
       var answeredCount = document.getElementById('answered-count');
       var progressValue = document.getElementById('progress-value');
+      var draftStatus = document.getElementById('draft-status');
+      var draftKey = <?= json_encode($draft_storage_key, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
+      var draftVersion = <?= json_encode($draft_version, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
+      var preferServer = <?= $draft_prefer_server ? 'true' : 'false'; ?>;
+      var draftInputs = Array.prototype.slice.call(document.querySelectorAll('.question-card input, .question-card select, .question-card textarea'));
+      var draftHelp = 'Draft saved in this tab only; closing the tab removes it.';
+
+      function saveDraft() {
+        if (!draftVersion) {
+          draftStatus.textContent = 'Draft could not be saved because the survey could not be identified.';
+          return;
+        }
+        var fields = draftInputs.map(function (input) {
+          return {
+            name: input.name,
+            type: input.type,
+            value: input.value,
+            checked: input.type === 'checkbox' || input.type === 'radio' ? input.checked : false
+          };
+        });
+        try {
+          sessionStorage.setItem(draftKey, JSON.stringify({ version: draftVersion, fields: fields }));
+          draftStatus.textContent = draftHelp;
+        } catch (error) {
+          draftStatus.textContent = 'Draft could not be saved in this tab. Your answers may be lost if you refresh.';
+        }
+      }
+
+      function restoreDraft() {
+        if (!draftVersion) {
+          draftStatus.textContent = 'Draft could not be restored because the survey could not be identified.';
+          return;
+        }
+        var saved;
+        try {
+          saved = sessionStorage.getItem(draftKey);
+        } catch (error) {
+          draftStatus.textContent = 'Draft storage is unavailable. Your answers may be lost if you refresh.';
+          return;
+        }
+        if (!saved) {
+          draftStatus.textContent = 'Answers are saved in this tab as you fill in the survey; closing the tab removes them.';
+          return;
+        }
+        var draft;
+        try {
+          draft = JSON.parse(saved);
+        } catch (error) {
+          draftStatus.textContent = 'The saved draft could not be read. Enter your answers again.';
+          return;
+        }
+        if (!draft || draft.version !== draftVersion || !Array.isArray(draft.fields) || draft.fields.length !== draftInputs.length) {
+          draftStatus.textContent = 'The survey changed or the saved draft is invalid. Review and enter your answers again.';
+          return;
+        }
+        var valid = draftInputs.every(function (input, index) {
+          var field = draft.fields[index];
+          if (!field || field.name !== input.name || field.type !== input.type || typeof field.value !== 'string') return false;
+          if (input.type === 'radio' || input.type === 'checkbox') {
+            return field.value === input.value && typeof field.checked === 'boolean';
+          }
+          if (input.tagName === 'SELECT') {
+            return Array.prototype.some.call(input.options, function (option) { return option.value === field.value; });
+          }
+          return true;
+        });
+        if (!valid) {
+          draftStatus.textContent = 'The survey changed or the saved draft is invalid. Review and enter your answers again.';
+          return;
+        }
+        draftInputs.forEach(function (input, index) {
+          var field = draft.fields[index];
+          if (input.type === 'radio' || input.type === 'checkbox') {
+            input.checked = field.checked;
+          } else {
+            input.value = field.value;
+          }
+        });
+        draftStatus.textContent = 'Your draft was restored. ' + draftHelp;
+      }
+
+      if (preferServer) {
+        saveDraft();
+      } else {
+        restoreDraft();
+      }
 
       function updateProgress() {
         var answered = 0;
@@ -1194,12 +1287,16 @@ $old_answers = is_array($old_answers) ? $old_answers : array();
       });
 
       document.querySelectorAll('.question-card input, .question-card select, .question-card textarea').forEach(function (input) {
-        input.addEventListener('change', updateProgress);
+        input.addEventListener('change', function () {
+          updateProgress();
+          saveDraft();
+        });
         input.addEventListener('input', function () {
           var card = input.closest('.question-card');
           var counter = card ? card.querySelector('[data-character-count]') : null;
           if (counter) counter.textContent = input.value.length;
           updateProgress();
+          saveDraft();
         });
 
         if (input.tagName === 'TEXTAREA') {

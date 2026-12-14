@@ -34,6 +34,14 @@ $escape = function ($value) {
       <p>May Allah bless our students, families, teachers, and the whole school community; grant us beneficial knowledge; and guide us to nurture good character and success. Ameen.</p>
     </section>
     <a class="button" href="<?= $escape($report_url); ?>">View report card</a>
+    <p id="draft-cleanup-error" role="alert" hidden>Could not remove the saved draft from this tab. Close the tab to remove it.</p>
   </main>
+  <script>
+    try {
+      sessionStorage.removeItem(<?= json_encode($draft_storage_key, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>);
+    } catch (error) {
+      document.getElementById('draft-cleanup-error').hidden = false;
+    }
+  </script>
 </body>
 </html>

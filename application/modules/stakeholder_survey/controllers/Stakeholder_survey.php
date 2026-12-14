@@ -87,6 +87,15 @@ class Stakeholder_survey extends CI_Controller
         return $encoded === false ? '' : hash('sha256', $encoded);
     }
 
+    private function draft_storage_key($survey_id, $student_id)
+    {
+        return 'stakeholder-survey-draft-' . hash('sha256', implode(':', array(
+            (int) $this->session->userdata($this->sespre . 'id'),
+            (int) $student_id,
+            (int) $survey_id
+        )));
+    }
+
     private function text_length($value)
     {
         return function_exists('mb_strlen') ? mb_strlen($value, 'UTF-8') : strlen($value);
@@ -1015,8 +1024,8 @@ class Stakeholder_survey extends CI_Controller
         foreach ($answer_rows as $answer_row) {
             $question_id = (int) $answer_row['question_id'];
             $answers_by_question[$question_id] = $answer_row['answer'];
-            if (isset($answer_row['answer_comment'])) {
-                $comments_by_question[$question_id] = $answer_row['answer_comment'];
+            if (isset($answer_row['comment'])) {
+                $comments_by_question[$question_id] = $answer_row['comment'];
             }
         }
         $matrix_by_item = array();
@@ -1274,10 +1283,10 @@ class Stakeholder_survey extends CI_Controller
                     $answer_text = $option
                         ? $option['option_label'] . (!empty($option['option_label_indonesian']) ? ' / ' . $option['option_label_indonesian'] : '')
                         : $answer_text;
-                    if (!empty($question['comment_prompt']) && !empty($answer['answer_comment'])) {
+                    if (!empty($question['comment_prompt']) && !empty($answer['comment'])) {
                         $comment_label = $question['comment_prompt']
                             . (!empty($question['comment_prompt_indonesian']) ? ' / ' . $question['comment_prompt_indonesian'] : '');
-                        $answer_text .= "\n" . $comment_label . ': ' . $answer['answer_comment'];
+                        $answer_text .= "\n" . $comment_label . ': ' . $answer['comment'];
                     }
                 } elseif ($answer && $question['question_type'] === 'RATING') {
                     $rating = (int) $answer_text;
@@ -1395,9 +1404,14 @@ class Stakeholder_survey extends CI_Controller
             ? $old_matrix_answers
             : $this->survey->get_old_matrix_answers($survey_id, $student_id);
         $old_comment_answers = $this->session->flashdata('survey_comment_answers');
-        $this->d['old_comment_answers'] = is_array($old_comment_answers)
+        $this->d['old_comments'] = is_array($old_comment_answers)
             ? $old_comment_answers
             : $this->survey->get_old_comments($survey_id, $student_id);
+        $this->d['draft_storage_key'] = $this->draft_storage_key($survey_id, $student_id);
+        $this->d['draft_version'] = $this->review_hash(array($survey, $questions));
+        $this->d['draft_prefer_server'] = is_array($old_answers)
+            || is_array($old_matrix_answers)
+            || is_array($old_comment_answers);
         $this->load->view('parent/form', $this->d);
     }
 
@@ -1575,7 +1589,7 @@ class Stakeholder_survey extends CI_Controller
 
         $answers = $this->input->post('answers');
         $matrix_answers = $this->input->post('matrix_answers');
-        $comment_answers = $this->input->post('comment_answers');
+        $comment_answers = $this->input->post('comments');
         $answers = is_array($answers) ? $answers : array();
         $matrix_answers = is_array($matrix_answers) ? $matrix_answers : array();
         $comment_answers = is_array($comment_answers) ? $comment_answers : array();
@@ -1605,7 +1619,7 @@ class Stakeholder_survey extends CI_Controller
         $this->d['answer_review'] = $this->build_answer_review($questions, $answers, $matrix_answers, $comment_answers);
         $this->d['answers'] = $answers;
         $this->d['matrix_answers'] = $matrix_answers;
-        $this->d['comment_answers'] = $comment_answers;
+        $this->d['comments'] = $comment_answers;
         $this->session->set_userdata('stakeholder_survey_review', array(
             'survey_id' => $survey_id,
             'student_id' => $student_id,
@@ -1638,7 +1652,7 @@ class Stakeholder_survey extends CI_Controller
 
         $answers = $this->input->post('answers');
         $matrix_answers = $this->input->post('matrix_answers');
-        $comment_answers = $this->input->post('comment_answers');
+        $comment_answers = $this->input->post('comments');
         $this->session->unset_userdata('stakeholder_survey_review');
         $this->session->set_flashdata('survey_answers', is_array($answers) ? $answers : array());
         $this->session->set_flashdata('survey_matrix_answers', is_array($matrix_answers) ? $matrix_answers : array());
@@ -1668,7 +1682,7 @@ class Stakeholder_survey extends CI_Controller
 
         $answers = $this->input->post('answers');
         $matrix_answers = $this->input->post('matrix_answers');
-        $comment_answers = $this->input->post('comment_answers');
+        $comment_answers = $this->input->post('comments');
         $answers = is_array($answers) ? $answers : array();
         $matrix_answers = is_array($matrix_answers) ? $matrix_answers : array();
         $comment_answers = is_array($comment_answers) ? $comment_answers : array();
@@ -1723,6 +1737,7 @@ class Stakeholder_survey extends CI_Controller
 
         $this->d['survey'] = $survey;
         $this->d['report_url'] = base_url('lihat_raport');
+        $this->d['draft_storage_key'] = $this->draft_storage_key($survey_id, $student_id);
         $this->load->view('parent/success', $this->d);
     }
 

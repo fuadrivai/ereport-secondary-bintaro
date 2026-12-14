@@ -135,14 +135,14 @@ class Stakeholder_survey_model extends CI_Model
         }
 
         $answers = $this->db
-            ->select('question_id, answer_comment')
+            ->select('question_id, comment')
             ->where('response_id', (int) $response['id'])
-            ->where('answer_comment IS NOT NULL', null, false)
+            ->where('comment IS NOT NULL', null, false)
             ->get('stakeholder_survey_answers')
             ->result_array();
         $comments = array();
         foreach ($answers as $answer) {
-            $comments[(int) $answer['question_id']] = $answer['answer_comment'];
+            $comments[(int) $answer['question_id']] = $answer['comment'];
         }
         return $comments;
     }
@@ -729,7 +729,7 @@ class Stakeholder_survey_model extends CI_Model
                 'response_id' => $response_id,
                 'question_id' => (int) $question_id,
                 'answer' => $answer,
-                'answer_comment' => isset($clean_comment_answers[$question_id]) ? $clean_comment_answers[$question_id] : null,
+                'comment' => isset($clean_comment_answers[$question_id]) ? $clean_comment_answers[$question_id] : null,
                 'created_at' => $now
             ));
         }
@@ -1289,7 +1289,7 @@ class Stakeholder_survey_model extends CI_Model
 
                 if ($qtype === 'RADIO' && !empty($question['comment_prompt'])) {
                     foreach ($answers as $ans) {
-                        $comment_text = isset($ans['answer_comment']) ? trim((string) $ans['answer_comment']) : '';
+                        $comment_text = isset($ans['comment']) ? trim((string) $ans['comment']) : '';
                         if ($comment_text === '') {
                             continue;
                         }
