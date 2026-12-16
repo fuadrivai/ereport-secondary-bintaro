@@ -189,9 +189,9 @@
 		<table class="table" width="100%">
 			<thead>
 				<tr>
-					<th>No</th>
-					<th style="width:40%">Jenis Prestasi</th>
-					<th style="width:50%">Keterangan</th>
+					<th style="width:5%">No</th>
+					<th style="width:30%">Jenis Prestasi</th>
+					<th style="width:59%">Keterangan</th>
 				</tr>
 			</thead>
 			<tbody>
@@ -201,13 +201,13 @@
 					foreach ($prestasi as $p) {
 				?>
 						<tr>
-							<td>
+							<td style="width:5%">
 								<?php echo $no; ?>
 							</td>
-							<td style="width:40%">
+							<td style="width:30%">
 								<?php echo $p['jenis']; ?>
 							</td>
-							<td sstyle="width:50%">
+							<td style="width:59%">
 								<?php echo $p['keterangan']; ?>
 							</td>
 						</tr>
@@ -253,14 +253,14 @@
 			</tr>
 		</table>
 		<br><br>
-		<table>
+		<table style="width:94%">
 			<tr>
-				<td colspan="9">
+				<td>
 					<b> Catatan Wali Kelas</b>
 				</td>
 			</tr>
 			<tr>
-				<td colspan="6" style="border: solid 1px #000; padding: 20px 10px; width:640px;">
+				<td style="border: solid 1px #000; padding: 20px 10px; width:100%;">
 					<?php echo $catatan['catatan_wali_final']??"-"; ?>
 				</td>
 			</tr>
