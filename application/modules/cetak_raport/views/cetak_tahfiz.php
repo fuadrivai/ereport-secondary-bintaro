@@ -86,7 +86,11 @@
 
 <br><br>
 <p>Teacher’s Comment :</p>
-<p><?php echo $catatan_tahfiz; ?></p>
+<table style="width:94%">
+    <tr>
+        <td style="width:100%; text-align:justify"><?php echo $catatan_tahfiz; ?></td>
+    </tr>
+</table>
 <table>
 		<tr>
 			<td style="width:450px">
