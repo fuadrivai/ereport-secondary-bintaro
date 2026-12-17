@@ -4203,9 +4203,9 @@
         function mapping_nilai($table, $id_siswa, $tasm)
         {
             $array1 = [];
-            $ambil_np_submp = get_nilai_sub($table, $id_siswa, $tasm);
-            $ambil_np = get_nilai_utama($table, $id_siswa, $tasm);
-            $ambil_uts = get_nilai_uts($table, $id_siswa, $tasm);
+            $ambil_np_submp = get_nilai_sub($table, $id_siswa, $tasm, false);
+            $ambil_np = get_nilai_utama($table, $id_siswa, $tasm, false, false);
+            $ambil_uts = get_nilai_uts($table, $id_siswa, $tasm, false, false);
 
             foreach ($ambil_np_submp as $a1) {
                 $mapel = $this->db->get_where('m_mapel', ['id' => $a1['id_mapel']])->row();
@@ -4264,7 +4264,7 @@
             $siswa = siswa($id_siswa, $tahun_num);
             $tingkat_siswa = $siswa->tingkat ?? null;
 
-            $ambil_np = get_nilai_utama($table, $id_siswa, $tasm);
+            $ambil_np = get_nilai_utama($table, $id_siswa, $tasm, false, false);
             $array1 = $this->mapping_nilai($table, $id_siswa, $tasm);
             $nilai_pengetahuan = [];
             $kkmx = 75;
@@ -4615,6 +4615,7 @@
                 $d['characters'] = $this->db->query("SELECT * FROM t_raport_character WHERE id_rapor = $id")->result_array();
 
                 $prestasi = get_prestasi($id_siswa, $tasm);
+                $d['prestasi'] = $prestasi;
                 foreach ($prestasi as $val) {
                     $jenis = addslashes($val["jenis"]);
                     $ket   = addslashes($val["keterangan"]);
@@ -4637,7 +4638,8 @@
                 $safeKelas = $this->_safe($d['kelas'] ?? 'KELAS');
 
                 foreach ($this->templates as $temp) {
-                    $pdfPath = $this->CACHE_BASE . "{$id_siswa}-{$tasm}-{$safeName}-{$safeKelas}-{$temp['prefix']}.pdf";
+                    $cacheSuffix = $temp['type'] == "diknas" && $r != 2 ? "-ikm-v3" : "";
+                    $pdfPath = $this->CACHE_BASE . "{$id_siswa}-{$tasm}-{$safeName}-{$safeKelas}-{$temp['prefix']}{$cacheSuffix}.pdf";
                     ob_start();
                     if ($temp['type'] == "diknas") {
                         if ($r == 2) {
@@ -4712,7 +4714,8 @@
                 
                 
                 foreach ($this->templates as $temp){
-                    $pdfPath   = $this->CACHE_BASE . "{$id_siswa}-{$tasm}-{$safeName}-{$safeKelas}-{$temp['prefix']}.pdf";
+                    $cacheSuffix = $temp['type'] == "diknas" && $rapor->tipe_rapor != 2 ? "-ikm-v3" : "";
+                    $pdfPath   = $this->CACHE_BASE . "{$id_siswa}-{$tasm}-{$safeName}-{$safeKelas}-{$temp['prefix']}{$cacheSuffix}.pdf";
                     
                     ob_start();
                     if($temp['type']=="diknas"){
@@ -4760,7 +4763,10 @@
             if(isset($rapor)){
                 $safeName  = $this->_safe($rapor->nama);
                 $safeKelas = $this->_safe($rapor->kelas);
-                $pdfFile = $this->CACHE_BASE . "{$id_siswa}-{$tasm}-{$safeName}-{$safeKelas}-{$type}.pdf";
+                $cacheSuffix = $type == "DIKNAS" && $rapor->tipe_rapor != 2 ? "-ikm-v3" : "";
+                $fileStem = "{$id_siswa}-{$tasm}-{$safeName}-{$safeKelas}";
+                $pdfFile = $this->CACHE_BASE . "{$fileStem}-{$type}{$cacheSuffix}.pdf";
+                $displayFilename = "{$fileStem}-{$type}.pdf";
             
                 if (!file_exists($pdfFile)) {
                     require_once $this->HTML2PDF_AUTOLOAD;
@@ -4779,7 +4785,8 @@
                         
                         
                     foreach ($this->templates as $temp){
-                        $pdfPath   = $this->CACHE_BASE . "{$id_siswa}-{$tasm}-{$safeName}-{$safeKelas}-{$temp['prefix']}.pdf";
+                        $templateCacheSuffix = $temp['type'] == "diknas" && $rapor->tipe_rapor != 2 ? "-ikm-v3" : "";
+                        $pdfPath   = $this->CACHE_BASE . "{$fileStem}-{$temp['prefix']}{$templateCacheSuffix}.pdf";
                         ob_start();
                         if($temp['type']=="diknas"){
                             if ($rapor->tipe_rapor == 2) {
@@ -4791,7 +4798,7 @@
                             $this->load->view('cetak_fix_mh',  $rapor);
                         }
                         $html = ob_get_clean();
-                        $response =  $this->_generate_remote_pdf($html, basename($pdfPath));
+                        $response =  $this->_generate_remote_pdf($html, "{$fileStem}-{$temp['prefix']}.pdf");
                 
                         if ($response['http_code'] == 200 && $response['pdf_content']) {
                             if (file_exists($pdfPath)) {
@@ -4807,7 +4814,7 @@
             
                 // Set header agar browser langsung tampilkan PDF
                 header('Content-Type: application/pdf');
-                header('Content-Disposition: inline; filename="' . basename($pdfFile) . '"');
+                header('Content-Disposition: inline; filename="' . $displayFilename . '"');
                 header('Content-Length: ' . filesize($pdfFile));
             
                 // Outputkan file PDF ke browser

@@ -1,4 +1,17 @@
-<page backtop="7mm" backbottom="17mm" backleft="25mm" backimg="https://report.mhis.link/images/hanya_logo_op.png" backimgw="50%">
+<page backtop="7mm" backbottom="18mm" backleft="25mm" backimg="https://report.mhis.link/images/hanya_logo_op.png" backimgw="50%">
+    <page_footer backleft="25mm">
+        <table>
+            <tr>
+                <td style="width:50px"></td>
+                <td style="width:300px"><i><?= $nama; ?><br><?= $nis; ?></i></td>
+                <td style="width:230px"><i>Page [[page_cu]] of [[page_nb]]</i></td>
+                <td style="width:80px"><img src="https://report.mhis.link/images/cambridge1.png"></td>
+            </tr>
+            <tr>
+                <td style="width:50px;height:20px" colspan="3"></td>
+            </tr>
+        </table>
+    </page_footer>
     <style type="text/css">
         body {
             font-family: freeserif;
@@ -121,7 +134,7 @@
                     <td class="ctr"><?= $no ?></td>
                     <td style="width:170px;"><?= $kelA['mapel_diknas'] == "" ? $kelA['mapel'] : $kelA['mapel_diknas'] ?></td>
                     <td colspan="2" class="ctr"><?= $kelA['nilai_pengetahuan'] ?></td>
-                    <td colspan="2" style="width:330px; padding: 20px 10px;"><?= $kelA['desk_pengetahuan'] ?></td>
+                    <td colspan="2" style="width:265px; padding: 20px 10px;"><?= $kelA['desk_pengetahuan'] ?></td>
 
                 </tr>
                 <?php $no++; ?>
@@ -137,7 +150,7 @@
                     <td class="ctr"><?= $no ?></td>
                     <td style="width:170px;"><?= $kelB['mapel_diknas'] == "" ? $kelB['mapel'] : $kelB['mapel_diknas'] ?></td>
                     <td colspan="2" class="ctr"><?= $kelB['nilai_pengetahuan'] ?></td>
-                    <td colspan="2" style="width:330px; padding: 20px 10px;"><?= $kelB['desk_pengetahuan'] ?></td>
+                    <td colspan="2" style="width:265px; padding: 20px 10px;"><?= $kelB['desk_pengetahuan'] ?></td>
                 </tr>
                 <?php $no++; ?>
             <?php } ?>
@@ -152,7 +165,7 @@
                     <td class="ctr"><?= $no ?></td>
                     <td style="width:170px;"><?= $kelC['mapel_diknas'] == "" ? $kelC['mapel'] : $kelC['mapel_diknas'] ?></td>
                     <td colspan="2" class="ctr"><?= $kelC['nilai_pengetahuan'] ?></td>
-                    <td colspan="2" style="width:330px; padding: 20px 10px;"><?= $kelC['desk_pengetahuan'] ?></td>
+                    <td colspan="2" style="width:265px; padding: 20px 10px;"><?= $kelC['desk_pengetahuan'] ?></td>
                 </tr>
                 <?php $no++; ?>
             <?php } ?>
@@ -167,7 +180,7 @@
                     <td class="ctr"><?= $no ?></td>
                     <td style="width:170px;"><?= $mulok['mapel_diknas'] == "" ? $mulok['mapel'] : $mulok['mapel_diknas'] ?></td>
                     <td colspan="2" class="ctr"><?= $mulok['nilai_pengetahuan'] ?></td>
-                    <td colspan="2" style="width:330px; padding: 20px 10px;"><?= $mulok['desk_pengetahuan'] ?></td>
+                    <td colspan="2" style="width:265px; padding: 20px 10px;"><?= $mulok['desk_pengetahuan'] ?></td>
                 </tr>
                 <?php $no++; ?>
             <?php } ?>
@@ -182,7 +195,7 @@
                     <td class="ctr"><?= $no ?></td>
                     <td style="width:170px;"><?= $pus['mapel_diknas'] == "" ? $pus['mapel'] : $pus['mapel_diknas'] ?></td>
                     <td colspan="2" class="ctr"><?= $pus['nilai_pengetahuan'] ?></td>
-                    <td colspan="2" style="width:330px; padding: 20px 10px;"><?= $pus['desk_pengetahuan'] ?></td>
+                    <td colspan="2" style="width:265px; padding: 20px 10px;"><?= $pus['desk_pengetahuan'] ?></td>
                 </tr>
                 <?php $no++; ?>
             <?php } ?>
@@ -197,13 +210,26 @@
                     <td class="ctr"><?= $no ?></td>
                     <td style="width:170px;"><?= $lm['mapel_diknas'] == "" ? $lm['mapel'] : $lm['mapel_diknas'] ?></td>
                     <td colspan="2" class="ctr"><?= $lm['nilai_pengetahuan'] ?></td>
-                    <td colspan="2" style="width:330px; padding: 20px 10px;"><?= $lm['desk_pengetahuan'] ?></td>
+                    <td colspan="2" style="width:265px; padding: 20px 10px;"><?= $lm['desk_pengetahuan'] ?></td>
                 </tr>
                 <?php $no++; ?>
             <?php } ?>
         </tbody>
     </table>
     <page backtop="7mm" backbottom="17mm" backleft="25mm" backimg="https://report.mhis.link/images/hanya_logo_op.png" backimgw="50%">
+        <page_footer backleft="25mm">
+            <table>
+                <tr>
+                    <td style="width:50px"></td>
+                    <td style="width:300px"><i><?= $nama; ?><br><?= $nis; ?></i></td>
+                    <td style="width:230px"><i>Page [[page_cu]] of [[page_nb]]</i></td>
+                    <td style="width:80px"><img src="https://report.mhis.link/images/cambridge1.png"></td>
+                </tr>
+                <tr>
+                    <td style="width:50px;height:20px" colspan="3"></td>
+                </tr>
+            </table>
+        </page_footer>
 
 
         <table>
@@ -251,9 +277,9 @@
         <table class="table" width="100%">
             <thead>
                 <tr>
-                    <th>No</th>
-                    <th style="width:40%">Jenis Prestasi</th>
-                    <th style="width:50%">Keterangan</th>
+                    <th style="width:5%">No</th>
+                    <th style="width:30%">Jenis Prestasi</th>
+                    <th style="width:59%">Keterangan</th>
                 </tr>
             </thead>
             <tbody>
@@ -263,13 +289,13 @@
                     foreach ($prestasi as $p) {
                 ?>
                         <tr>
-                            <td>
+                            <td style="width:5%">
                                 <?= $no; ?>
                             </td>
-                            <td style="width:40%">
+                            <td style="width:30%">
                                 <?= $p['jenis']; ?>
                             </td>
-                            <td sstyle="width:50%">
+                            <td style="width:59%">
                                 <?= $p['keterangan']; ?>
                             </td>
                         </tr>
@@ -315,14 +341,14 @@
             </tr>
         </table>
         <br><br>
-        <table>
+        <table style="width:94%">
             <tr>
-                <td colspan="9">
+                <td>
                     <b> Catatan Wali Kelas</b>
                 </td>
             </tr>
             <tr>
-                <td colspan="6" style="border: solid 1px #000; padding: 20px 10px; width:640px;">
+                <td style="border: solid 1px #000; padding: 20px 10px; width:100%;">
                     <?= $catatan_naik_kelas; ?>
                 </td>
             </tr>
@@ -379,7 +405,7 @@
                                 <?php } ?>
                                     :<br>
                                 <div style="display: block; font-weight: bold">
-                                    LULUS / <strike>TIDAK LULUS</strike>
+                                    LULUS / <span style="text-decoration: line-through;">TIDAK LULUS</span>
                                 </div><br><br>
                                 *) Coret yang tidak perlu
                             </div>
