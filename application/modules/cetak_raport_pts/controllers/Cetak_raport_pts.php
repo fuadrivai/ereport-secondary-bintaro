@@ -47,10 +47,7 @@ class Cetak_raport_pts extends CI_Controller
             return;
         }
         $class_id = $this->stakeholder_survey->get_student_class_id((int) $student_id, $tahun['tahun']);
-        if (
-            $this->stakeholder_survey->is_completed((int) $survey['id'], (int) $student_id)
-            && !$this->stakeholder_survey->has_unanswered_questions((int) $survey['id'], (int) $student_id, $class_id)
-        ) {
+        if ($this->stakeholder_survey->is_completed((int) $survey['id'], (int) $student_id)) {
             return;
         }
 

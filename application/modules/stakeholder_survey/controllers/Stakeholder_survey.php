@@ -1364,10 +1364,7 @@ class Stakeholder_survey extends CI_Controller
             return;
         }
         $class_id = $this->survey->get_student_class_id($student_id, $tahun['tahun']);
-        if (
-            $this->survey->is_completed($survey_id, $student_id)
-            && !$this->survey->has_unanswered_questions($survey_id, $student_id, $class_id)
-        ) {
+        if ($this->survey->is_completed($survey_id, $student_id)) {
             $redirect_url = $this->session->userdata('stakeholder_survey_redirect');
             if ($redirect_url) {
                 redirect($redirect_url);
@@ -1904,10 +1901,7 @@ class Stakeholder_survey extends CI_Controller
             return true;
         }
         $class_id = $this->survey->get_student_class_id($student_id, $tahun['tahun']);
-        if (
-            $this->survey->is_completed((int) $survey['id'], $student_id)
-            && !$this->survey->has_unanswered_questions((int) $survey['id'], $student_id, $class_id)
-        ) {
+        if ($this->survey->is_completed((int) $survey['id'], $student_id)) {
             return true;
         }
 
